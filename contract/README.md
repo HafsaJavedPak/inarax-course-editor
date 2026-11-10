@@ -24,6 +24,9 @@ generated files and `npm run contract:check` fails when they are stale.
 without the query still gets the same deletes from an older editor, so a 2.7 host that insists on it
 (answering `400 invalid_request`) makes older editors unable to delete until they are updated; publishing
 is unaffected. No new field in the package. See [Who](#who) for the per-course check hosts should make.
+Also in 2.7, without a wire change: an existing course stays in the organizations it is in (`course.organization`
+links only a new course; [Organization](#put-organization)), and `course.access_mode` is applied only when sent by an
+admin of that organization or a platform admin, never while a live course's save waits ([Access mode](#access-mode)).
 
 **Changes in 2.6:** an admin can open **any course on the host in the editor**, however it was made
 (the host's own admin, a bulk import, a script writing to its database). Two read-only endpoints
@@ -221,7 +224,7 @@ co-owner or an organization admin asks, a platform admin approves, and the appro
 that admin's own request. A live course that belongs to no organization but the host's default one (the
 platform's own public courses) should be changed by a platform admin alone. And what learners see only
 changes by a reviewer's publish: a creator's package for a live course, even one sent as `published`,
-should wait (apply nothing but links and access mode), as a draft's does.
+should wait (apply nothing, not even organization links or access mode), as a draft's does.
 
 ## Launch (sign-in)
 
@@ -374,11 +377,19 @@ Schema: `schemas/asset.schema.json`.
 
 ## PUT /v1/courses/{course_id}
 
-**Organization (2.0).** `course.organization` is `{ "host_org_id": "<id>" }`
+<a id="put-organization"></a>**Organization (2.0).** `course.organization` is `{ "host_org_id": "<id>" }`
 when the course was written in an editor workspace for one of the host's
 organizations (the id from the launch token's `orgs`), and `null` for a
-personal workspace. Hosts link the course to that organization (refusing an
+personal workspace. Hosts link a **new** course to that organization (refusing an
 actor who isn't a creator or admin there) or, for `null`, to their default.
+Since 2.7 a course that already exists **stays in the organizations it is in**:
+being in an organization decides who sees the course, and a host's default
+organization usually holds every user. A host never adds a link on a publish
+over an existing course; it refuses a package naming an organization the course
+isn't in (`409 conflict` at `course.organization.host_org_id`), and reads `null`
+as "keep it where it is" (a copy in a personal workspace, such as a platform
+admin's copy of an organization's course). Adding a course to another
+organization is done in the host's own admin.
 
 **Department (2.2).** `course.department` is `{ "host_department_id": "<id>" }`
 when the course belongs to one of the organization's departments (an id from the
@@ -407,8 +418,12 @@ generated copies for that lesson, so a host should treat an unchanged package as
 <a id="access-mode"></a>**Access mode (2.4).** `course.access_mode` is `"sponsored"` or `"individual"`.
 It is decided in the editor by an organization admin of the course's organization or by platform
 staff, and only for organization courses (a personal course never sends it). A host applies it to
-the course's link with the package's organization (inara-next: `course_organizations.access_mode`),
-on every publish, including while a live course holds back other edits, since it is not content.
+the course's link with the package's organization (inara-next: `course_organizations.access_mode`).
+Sponsored makes the course free to the organization's members, so since 2.7 a host should check who
+sends it: apply it only for an admin of that organization or a platform admin, and leave it as it is
+for anyone else (a creator's package carries the setting an admin chose, so don't refuse it). The
+host's default organization (every user) is a platform admin's alone. It is not applied while a live
+course's save waits for a reviewer: it takes effect with the reviewer's publish.
 Absent means "leave the host's setting as it is".
 
 <a id="placement-size"></a>**Placement size (2.4).** `course.placement_size` is the number of questions each
