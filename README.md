@@ -88,6 +88,7 @@ sign-in: one local user who writes and reviews, for local work only. Details:
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | developers | How it fits together: end-to-end flow with every component mapped, page → component → API → lib diagrams, component index |
 | [contract/README.md](contract/README.md) | host developers | The Course Publishing Protocol: endpoints, package format, signing, errors, conformance |
 | [docs/platform-integration.md](docs/platform-integration.md) | developers | How Save publishes: the protocol adapter, configuration, connecting to inara-next, testing, known gaps |
+| [docs/production-environment.md](docs/production-environment.md) | whoever deploys | Every variable for production, the editor's and inara-next's, and the order to switch them on |
 | [docs/preview.md](docs/preview.md) | developers | Course and lesson preview: how inara-next's player is copied and updated, block type coverage |
 | [json-guide/README.md](json-guide/README.md) | content authors | Writing a lesson with an AI and importing it as JSON |
 
