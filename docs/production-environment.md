@@ -75,8 +75,8 @@ Do **not** set `PLATFORM` (the named profiles in `config/platforms.json` point a
 | `PLATFORM_HOME_URL` | the origin of `PLATFORM_URL` | Where "Back to platform" goes. Not needed when inara-next's site and API share an address. |
 | `EDITOR_DATABASE_POOL_SIZE` | `10` | Larger plans. |
 | `INVITE_DELIVERY` | `link` | Invitations are shared as links (email delivery comes later). |
-| Live co-editing: `COLLAB_PUBLIC_URL`, `COLLAB_INTERNAL_URL`, `COLLAB_TICKET_SECRET`, `COLLAB_INTERNAL_SECRET` | off | Turns live co-editing on. `COLLAB_PUBLIC_URL` is the gateway's `wss://…` address, `COLLAB_INTERNAL_URL` its private Render address. Both secrets at least 32 characters (`openssl rand -base64 48`), the **same values on the gateway**. Set all four or none. |
-| AI: `AI_ENABLED=1`, `AI_DEFAULT_PROVIDER` (`openai`), `AI_WORKER_SECRET`, `AI_MONTHLY_BUDGET`, `AI_CONCURRENCY` | off; no monthly cap; 4 jobs | Turns AI generation on. `AI_WORKER_SECRET` at least 32 characters, the same value on the worker. `AI_WORKER_URL` is optional (the worker picks jobs up from the database). |
+| Live co-editing: `COLLAB_PUBLIC_URL`, `COLLAB_INTERNAL_URL`, `COLLAB_TICKET_SECRET`, `COLLAB_INTERNAL_SECRET` | off | Turns live co-editing on. `COLLAB_PUBLIC_URL` is the gateway's `wss://…` address, `COLLAB_INTERNAL_URL` its private Render address. Both secrets at least 32 characters (`openssl rand -hex 32`, run once per secret), the **same values on the gateway**. Set all four or none. |
+| AI: `AI_ENABLED=1`, `AI_DEFAULT_PROVIDER` (`openai`), `AI_MONTHLY_BUDGET`, `AI_CONCURRENCY` | off; no monthly cap; 4 jobs | Turns AI generation on. The worker picks jobs up from the database (it checks every second), so the app needs no address or secret for it. `AI_WORKER_URL` and `AI_WORKER_SECRET` are read but not used yet (reserved for an app → worker wake/estimate call); leave them unset, or set the secret (`openssl rand -hex 32`) to the same value on the app and the worker. |
 
 ### 1d. Collaboration gateway (`inara-course-editor-collab`): only with live co-editing
 
@@ -96,7 +96,6 @@ Render sets `PORT`. Run one instance only: it holds open documents in memory.
 |---|---|
 | `NODE_VERSION`, `EDITOR_DATABASE_URL` | blueprint |
 | `AI_DEFAULT_PROVIDER` | `openai` (the same as the app) |
-| `AI_WORKER_SECRET` | the same value as the app |
 | `OPENAI_API_KEY` | **Secret.** Read by the worker only, never the app. |
 | `OPENAI_MODEL` | e.g. `gpt-4o-mini` |
 | `OPENAI_BASE_URL` | optional, for an OpenAI-compatible gateway |
