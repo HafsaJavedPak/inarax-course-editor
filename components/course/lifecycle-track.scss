@@ -21,13 +21,13 @@
   min-width: 0;
   padding-top: 0.125rem;
 
-  // The line to the next step.
+  // The line to the next step. It is a flex item after the label, so it fills the space the
+  // label leaves and can never be drawn through the text.
   &:not(:last-child)::after {
     content: "";
-    position: absolute;
-    top: 0.8125rem;
-    left: 2rem;
-    right: -0.5rem;
+    flex: 1 0 1rem;
+    align-self: flex-start;
+    margin-top: 0.6875rem;
     height: 2px;
     background: var(--in-border);
   }
@@ -80,7 +80,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-right: 0.5rem;
 }
 
 .lt-label {
@@ -113,7 +112,11 @@
     gap: 0.75rem;
   }
 
+  // Stacked, the line runs down beside the steps instead, out of the layout.
   .lt-step:not(:last-child)::after {
+    position: absolute;
+    flex: none;
+    margin-top: 0;
     top: 1.75rem;
     bottom: -0.75rem;
     left: 0.75rem;
