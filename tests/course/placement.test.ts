@@ -4,7 +4,7 @@ import { courseReducer } from "@/components/course/course-state"
 import { CourseSchema, type Course, type PlacementQuestion } from "@/lib/course"
 import { getSubmitBlockers, review, submit } from "@/lib/course-status"
 import { validateCourse } from "@/lib/course-validate"
-import { placementIssues, questionProblems } from "@/lib/placement"
+import { placementBankRequired, placementIssues, questionProblems } from "@/lib/placement"
 import { buildPackage } from "@/lib/platform/adapters/protocol/package"
 import { CoursePackageSchema } from "@/lib/protocol/wire"
 import { contentHash } from "@/lib/revisions/hash"
@@ -62,6 +62,61 @@ describe("placement quiz requirement", () => {
   it("doesn't ask for questions in a level without lessons", () => {
     const issues = placementIssues(sampleCourse())
     expect(issues.some((i) => i.levelId !== "associate")).toBe(false)
+  })
+
+  describe("Advanced is optional", () => {
+    /** Lessons in every level, each with a full bank except where `advanced` says otherwise. */
+    const allLevels = (advanced: PlacementQuestion[] | undefined): Course => {
+      const course = sampleCourse()
+      const bank = samplePlacement()
+      course.levels[1].modules.push({ id: crypto.randomUUID(), title: "Mid", summary: "", lessons: [{ id: crypto.randomUUID(), title: "Mid lesson" }] })
+      course.levels[1].placement = bank.map((q) => ({ ...q, id: crypto.randomUUID() }))
+      course.levels[2].modules.push({ id: crypto.randomUUID(), title: "Top", summary: "", lessons: [{ id: crypto.randomUUID(), title: "Top lesson" }] })
+      course.levels[2].placement = advanced
+      return course
+    }
+
+    it("asks nothing of an empty or missing Advanced bank", () => {
+      expect(placementIssues(allLevels([]))).toEqual([])
+      expect(placementIssues(allLevels(undefined))).toEqual([])
+      expect(placementIssues({ ...allLevels([]), placement_size: 5 })).toEqual([])
+    })
+
+    it("still requires Associate and Intermediate, with Advanced empty", () => {
+      const course = allLevels([])
+      course.levels[0].placement = []
+      course.levels[1].placement = []
+      expect(placementIssues(course).map((i) => i.levelId)).toEqual(["associate", "intermediate"])
+    })
+
+    it("holds a started Advanced bank to the same minimum as any level", () => {
+      const started = [question({ difficulty: "easy" })]
+      expect(placementIssues(allLevels(started))).toEqual([
+        { levelId: "advanced", message: "Advanced placement quiz needs at least 1 easy, 1 medium and 1 hard questions; add 1 more medium, add 1 more hard" },
+      ])
+      expect(placementIssues(allLevels(samplePlacement().map((q) => ({ ...q, id: crypto.randomUUID() }))))).toEqual([])
+    })
+
+    it("still checks each Advanced question that is there", () => {
+      const bad = question({ question: " ", difficulty: "easy" })
+      const issues = placementIssues(allLevels([...samplePlacement().map((q) => ({ ...q, id: crypto.randomUUID() })), bad]))
+      expect(issues).toEqual([{ levelId: "advanced", questionId: bad.id, message: "Advanced placement question 6: write the question" }])
+    })
+
+    it("lets the course be submitted and accepted without an Advanced bank", () => {
+      const course = allLevels([])
+      const report = validateCourse(course, {})
+      expect(getSubmitBlockers(course, report).some((b) => b.message.includes("placement quiz"))).toBe(false)
+      const accepted = review({ ...course, status: "in_review" }, "platform", PERSONAL, "approved", "", [], "reviewer")
+      expect(accepted).not.toMatchObject({ code: "placement_required" })
+    })
+
+    it("only exempts an empty Advanced bank", () => {
+      expect(placementBankRequired("advanced", [])).toBe(false)
+      expect(placementBankRequired("advanced", [question()])).toBe(true)
+      expect(placementBankRequired("intermediate", [])).toBe(true)
+      expect(placementBankRequired("associate", [])).toBe(true)
+    })
   })
 
   it("counts unfinished questions as problems, not towards nothing", () => {

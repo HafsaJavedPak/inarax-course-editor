@@ -501,7 +501,11 @@ Semantics the host must implement:
   host's bank alone. Only complete questions are sent. The editor won't let a
   course become `approved` (or `published`) until every level with lessons has at
   least 1 easy, 1 medium and 1 hard question, so hosts may treat the bank of an
-  `approved` or `published` package as reviewed. How many questions a learner sees and the pass mark
+  `approved` or `published` package as reviewed. The exception is the top level
+  (`advanced`): its bank is optional, so an `approved` or `published` package may
+  carry `placement: []` for it, and a host should not warn about that (a learner
+  who passes the level below is placed at the top level without a quiz of its own).
+  A top-level bank that has questions is complete, like any other. How many questions a learner sees and the pass mark
   are the host's choice.
 - **Course pricing, length and audience** are informational; hosts may ignore
   them.
