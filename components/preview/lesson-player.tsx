@@ -45,14 +45,8 @@ export function LessonPlayer({
   if (!parsed.success) {
     return (
       <div className="pv-invalid" role="alert">
-        <p className="pv-invalid-title">This lesson can&apos;t be previewed yet: inara-next would refuse it.</p>
-        <ul>
-          {parsed.error.issues.map((issue: { path: (string | number)[]; message: string }, i: number) => (
-            <li key={i}>
-              <code>{issue.path.join(".") || "lesson"}</code>: {issue.message}
-            </li>
-          ))}
-        </ul>
+        <p className="pv-invalid-title">This lesson can&apos;t be previewed yet.</p>
+        <p>Some content is empty or incomplete. Fill in or delete the empty blocks, then check again.</p>
       </div>
     )
   }
