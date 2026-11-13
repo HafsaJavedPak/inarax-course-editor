@@ -43,7 +43,8 @@ Publishing from the editor keeps the stamp current, so your own saves never conf
 The platform has no field for a course's learning objectives, audience, length, lesson size, limits or pricing, so the
 copy gets sensible values worked out from its lessons (objectives are its module titles). Read them in the course
 settings and change them; they aren't shown to learners on the platform. A level that has lessons but no placement bank
-on the platform (the AI Essentials course has none for Advanced) needs one before the course can be submitted.
+on the platform needs one before the course can be submitted, except Advanced, whose placement quiz is optional
+(the AI Essentials course has none for Advanced, and learners who pass Intermediate are placed in Advanced).
 
 ## For developers
 

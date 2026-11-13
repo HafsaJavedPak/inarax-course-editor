@@ -31,9 +31,9 @@ export async function AppHeader({ current, workspace }: { current?: "dashboard" 
 
       {!isAdmin && ctx.workspaces.length > 0 && (
         <details className="in-ws-switcher">
-          <summary>
+          <summary title={active?.name}>
             <span className="in-ws-label">Workspace</span>
-            {active?.name ?? "Choose a workspace"}
+            <span className="in-ws-name">{active?.name ?? "Choose a workspace"}</span>
           </summary>
           <ul>
             {ctx.workspaces.map((w) => (
