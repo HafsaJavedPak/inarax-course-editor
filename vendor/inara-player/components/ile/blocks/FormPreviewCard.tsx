@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/FormPreviewCard.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/FormPreviewCard.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useState } from "react";
@@ -92,15 +92,15 @@ export default function FormPreviewCard({
     <aside className="flex flex-col gap-3 lg:sticky lg:top-4">
       <div className="overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-[0_8px_24px_rgba(79,70,229,0.08)]">
         <div className="bg-gradient-to-br from-indigo-600 to-violet-600 px-5 py-4 text-white">
-          <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/80 rtl:tracking-normal">{preview.heading}</div>
-          <div className="mt-1 font-montserrat text-[16px] font-bold leading-snug">{p.title || "…"}</div>
+          <div className="text-ile-small font-bold uppercase tracking-[0.12em] text-white/80 rtl:tracking-normal">{preview.heading}</div>
+          <div className="mt-1 font-heading text-ile-text font-bold leading-snug">{p.title || "…"}</div>
         </div>
         <div className="flex flex-col gap-3.5 px-5 py-4">
           {p.sections.map((s) => (
             <div key={s.label} className="flex flex-col gap-1">
-              <div className="text-[13px] font-bold text-slate-900">{s.label}</div>
+              <div className="text-ile-text font-bold text-slate-900">{s.label}</div>
               {s.style === "list" ? (
-                <ul className="!m-0 list-disc space-y-0.5 !ps-5 text-[13px] leading-snug text-slate-700">
+                <ul className="!m-0 list-disc space-y-0.5 !ps-5 text-ile-text text-slate-700">
                   {s.values.map((x, i) => (
                     <li key={i} className={x ? "" : "italic text-slate-400"}>
                       {x || "…"}
@@ -109,14 +109,14 @@ export default function FormPreviewCard({
                 </ul>
               ) : (
                 s.values.map((x, i) => (
-                  <div key={i} className={`text-[13px] leading-snug ${x ? "text-slate-700" : "italic text-slate-400"}`}>
+                  <div key={i} className={`text-ile-text ${x ? "text-slate-700" : "italic text-slate-400"}`}>
                     {x || "…"}
                   </div>
                 ))
               )}
             </div>
           ))}
-          {p.footer ? <div className="border-t border-slate-100 pt-2.5 text-[12px] text-slate-500">{p.footer}</div> : null}
+          {p.footer ? <div className="border-t border-slate-100 pt-2.5 text-ile-small text-slate-500">{p.footer}</div> : null}
         </div>
       </div>
       {canDownload ? (
@@ -124,7 +124,7 @@ export default function FormPreviewCard({
           <button
             type="button"
             onClick={() => void copy()}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-ile-small font-semibold text-slate-700 transition-colors hover:bg-slate-50"
           >
             <Copy className="h-4 w-4" aria-hidden /> {copied ? t("cardCopied") : t("cardCopy")}
           </button>
@@ -133,7 +133,7 @@ export default function FormPreviewCard({
             onClick={() =>
               downloadFile(`${preview.download_name ?? "my-card"}.html`, cardHtml(preview, values, rtl), "text/html;charset=utf-8")
             }
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-ile-small font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
           >
             <Download className="h-4 w-4" aria-hidden /> {t("cardDownload")}
           </button>

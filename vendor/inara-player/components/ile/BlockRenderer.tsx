@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/BlockRenderer.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/BlockRenderer.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
@@ -132,6 +132,9 @@ const TrainModelBlock = dynamic(() => import("@/vendor/inara-player/components/i
 const MeaningMapBlock = dynamic(() => import("@/vendor/inara-player/components/ile/blocks/MeaningMapBlock"), {
   loading: () => <BlockSkeleton />,
 });
+const PythonReplBlock = dynamic(() => import("@/vendor/inara-player/components/ile/blocks/PythonReplBlock"), {
+  loading: () => <BlockSkeleton />,
+});
 const McqBlock = dynamic(() => import("@/vendor/inara-player/components/ile/blocks/McqBlock"), {
   loading: () => <BlockSkeleton />,
 });
@@ -222,6 +225,8 @@ export default function BlockRenderer({ block }: { block: LessonBlock }) {
       return <TrainModelBlock block={block} />;
     case "meaning_map":
       return <MeaningMapBlock block={block} />;
+    case "python_repl":
+      return <PythonReplBlock block={block} />;
     case "mcq":
       return <McqBlock block={block} />;
     case "categorization":

@@ -1,4 +1,4 @@
-// Copied from inara-next lib/lesson-content/schema.ts @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/lesson-content/schema.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**
@@ -700,6 +700,23 @@ const FreeResponsePreview = z.object({
 });
 
 /**
+ * A prompt under a one-entry form that fills in from the learner's answers as they type, e.g. a
+ * slide-deck prompt to paste into Gamma. `{{field_id}}` in `template` stands for that field's
+ * answer; a field not answered yet shows as its label in brackets. The learner copies the result,
+ * and `link` opens the tool it is meant for.
+ */
+/** The field ids a form's prompt template names, in order of first use. */
+export function templateTokens(template: string): string[] {
+  return [...new Set([...template.matchAll(/\{\{\s*([^{}\s]+)\s*\}\}/g)].map((m) => m[1]))];
+}
+
+const FreeResponseOutput = z.object({
+  heading: z.string().trim().min(1),
+  template: z.string().trim().min(1),
+  link: z.object({ label: z.string().trim().min(1), url: z.string().url() }).optional(),
+});
+
+/**
  * Free response: the learner writes an answer (a lab entry, a reflection, a project step).
  * The answer is saved per learner and outlives lesson completion. No right answer, so it is
  * an explore block; done once an answer of at least `min_words` is saved.
@@ -721,6 +738,7 @@ const FreeResponseBlock = BaseBlock.extend({
     min_entries: z.number().int().min(1).max(FREE_RESPONSE_MAX_ENTRIES).optional(),
     entry_label: z.string().trim().min(1).optional(),
     preview: FreeResponsePreview.optional(),
+    output: FreeResponseOutput.optional(),
   }),
 });
 
@@ -874,6 +892,17 @@ const SliderSetBlock = BaseBlock.extend({
       .max(10),
     /** Rate mode: a line added after the summary, e.g. "Put it into your 30-day plan." */
     summary_note: z.string().trim().min(1).optional(),
+    /**
+     * Rate mode: score the answers instead of naming the strongest and weakest item. Each level is
+     * worth its position (the first is 0), the total is shown with the range it falls in, and
+     * `min` is the lowest total that range covers, e.g. No / Somewhat / Yes = 0 / 1 / 2 over six
+     * items with ranges from 0, 7 and 10.
+     */
+    bands: z
+      .array(z.object({ min: z.number().int().min(0), text: z.string().trim().min(1) }))
+      .min(1)
+      .max(6)
+      .optional(),
   }),
 });
 
@@ -1189,6 +1218,43 @@ const MeaningMapBlock = BaseBlock.extend({
   }),
 });
 
+/**
+ * Python practice that runs in the learner's own browser (Pyodide in a worker, lib/ile/python-runner.ts).
+ * Two modes:
+ * - `editor`: one code box (`code` is the starter code) with Run and the output under it. Each run
+ *   starts from a clean slate.
+ * - `notebook`: `cells` in order, text (Markdown) and code, sharing one Python session, so a later
+ *   cell can use what an earlier one defined; the learner runs cells one by one or all at once.
+ * Nothing downloads until the learner first clicks into the code or presses Run. Optional practice:
+ * no points, never gates.
+ */
+const PythonNotebookCell = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("text"), text: z.string().trim().min(1) }),
+  z.object({ kind: z.literal("code"), code: z.string().max(10000) }),
+]);
+
+const PythonReplBlock = BaseBlock.extend({
+  type: z.literal("python_repl"),
+  data: z
+    .object({
+      prompt: z.string().trim().min(1).optional(),
+      mode: z.enum(["editor", "notebook"]).default("editor"),
+      /** Editor mode's starter code. */
+      code: z.string().max(10000).default(""),
+      /** Notebook mode's cells. */
+      cells: z.array(PythonNotebookCell).max(30).default([]),
+    })
+    .superRefine((data, ctx) => {
+      if (data.mode === "notebook" && !data.cells.some((cell) => cell.kind === "code")) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "A notebook needs at least one code cell",
+          path: ["cells"],
+        });
+      }
+    }),
+});
+
 // ── Class B: assessment blocks (interactive, scored) ────────────────────────
 
 /**
@@ -1327,6 +1393,7 @@ export const BLOCK_TYPES = [
   "filter_compare",
   "train_model",
   "meaning_map",
+  "python_repl",
   "mcq",
   "categorization",
   "sequencing",
@@ -1371,6 +1438,7 @@ const LessonBlock = z.discriminatedUnion("type", [
   FilterCompareBlock,
   TrainModelBlock,
   MeaningMapBlock,
+  PythonReplBlock,
   McqBlock,
   CategorizationBlock,
   SequencingBlock,
@@ -1401,6 +1469,11 @@ const LessonIntro = z.object({
   subtitle: z.string().trim().min(1).optional(),
   /** "By the end, you'll be able to…" — one outcome per entry. */
   objectives: z.array(z.string().trim().min(1)).max(8).optional(),
+  /**
+   * "module" when the objectives are the whole module's outcomes, set on a module's first
+   * lesson: the heading then reads "By the end of this module…". Left out, they're the lesson's.
+   */
+  objectives_scope: z.enum(["lesson", "module"]).optional(),
 });
 
 // ── The envelope (top-level wrapper) ────────────────────────────────────────
@@ -1475,7 +1548,16 @@ export const LessonContentSchema = z
             break;
           }
           case "slider_set": {
-            const { mode, levels, start, items } = block.data;
+            const { mode, levels, start, items, bands } = block.data;
+            if (bands && mode !== "rate") {
+              ctx.addIssue({ code: z.ZodIssueCode.custom, path: at("bands"), message: "only rate sliders are scored" });
+            }
+            if (bands && !bands.some((b) => b.min === 0)) {
+              ctx.addIssue({ code: z.ZodIssueCode.custom, path: at("bands"), message: "one range must start at 0" });
+            }
+            if (bands && new Set(bands.map((b) => b.min)).size !== bands.length) {
+              ctx.addIssue({ code: z.ZodIssueCode.custom, path: at("bands"), message: "range starts must be different" });
+            }
             if (start >= levels.length) {
               ctx.addIssue({ code: z.ZodIssueCode.custom, path: at("start"), message: "start must be one of the levels" });
             }
@@ -1757,6 +1839,31 @@ export const LessonContentSchema = z
                   code: z.ZodIssueCode.custom,
                   path: at("preview"),
                   message: "a preview card needs a one-entry form and must name its fields",
+                });
+              }
+            }
+            const output = block.data.output;
+            if (output) {
+              const ids = new Set((fields ?? []).map((f) => f.id));
+              const tokens = templateTokens(output.template);
+              if (!fields || (entries ?? 1) !== 1) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  path: at("output"),
+                  message: "a filled-in prompt needs a one-entry form",
+                });
+              } else if (tokens.length === 0) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  path: at("output", "template"),
+                  message: "the template needs at least one {{field_id}} to fill in",
+                });
+              }
+              for (const id of tokens.filter((id) => !ids.has(id))) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  path: at("output", "template"),
+                  message: `template names {{${id}}}, which is not a field id`,
                 });
               }
             }

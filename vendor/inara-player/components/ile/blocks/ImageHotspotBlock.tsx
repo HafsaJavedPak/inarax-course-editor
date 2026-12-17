@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/ImageHotspotBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/ImageHotspotBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import Image from "next/image";
@@ -13,6 +13,7 @@ import { lessonContentDirection } from "@/vendor/inara-player/lib/lesson-languag
 import { BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
 import { EXPLORE_POINTS } from "@/vendor/inara-player/lib/ile/scoring";
 import { nearestHiddenSpot } from "@/vendor/inara-player/lib/ile/hotspot";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 
 type Hotspot = Extract<LessonBlock, { type: "image_hotspot" }>["data"]["hotspots"][number];
 
@@ -39,7 +40,7 @@ function SpotInfo({
   return (
     <>
       <div className="flex items-start justify-between gap-2">
-        <h4 className="font-montserrat !m-0 text-[14px] font-bold leading-snug text-slate-900">{spot.title}</h4>
+        <h4 className="font-heading !m-0 text-ile-text font-bold leading-snug text-slate-900">{spot.title}</h4>
         <button
           type="button"
           onClick={onClose}
@@ -49,12 +50,12 @@ function SpotInfo({
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className="mt-1.5 text-sm leading-relaxed text-slate-600">{spot.info}</div>
+      <div className="mt-1.5 text-ile-text text-slate-600">{spot.info}</div>
       {onNext ? (
         <button
           type="button"
           onClick={onNext}
-          className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+          className="mt-3 flex items-center gap-1.5 text-ile-small font-semibold text-indigo-700 hover:text-indigo-900"
         >
           {nextLabel} <NextIcon className="h-4 w-4" aria-hidden />
         </button>
@@ -71,6 +72,8 @@ export default function ImageHotspotBlock({
   const t = useLessonText();
   const isRtl = lessonContentDirection(useLessonLanguage()) === "rtl";
   const { markBlockComplete, isBlockComplete } = useLessonProgress();
+  // Printed, every pin's note is listed under the image, numbered to match its pin.
+  const printMode = useLessonPrintMode();
   const spots = block.data.hotspots;
   /** Without hotspots the block is a plain image: no instructions, no points. */
   const hasSpots = spots.length > 0;
@@ -139,11 +142,11 @@ export default function ImageHotspotBlock({
     >
       {find && hasSpots ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-800">
+          <span className="rounded-full bg-indigo-50 px-3 py-1 text-ile-small font-semibold text-indigo-800">
             {t("hotspotFound", { found: foundCount, total: spots.length })}
           </span>
           {!complete && misses >= MISSES_BEFORE_HELP && foundCount < spots.length ? (
-            <button type="button" onClick={showRest} className="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
+            <button type="button" onClick={showRest} className="text-ile-small font-semibold text-indigo-700 hover:text-indigo-900">
               {t("hotspotShowRest")}
             </button>
           ) : null}
@@ -191,7 +194,7 @@ export default function ImageHotspotBlock({
                   e.stopPropagation();
                   open(spot.id);
                 }}
-                className={`absolute z-10 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-xs font-bold shadow-lg transition-colors after:absolute after:-inset-2 after:content-[''] ${
+                className={`absolute z-10 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-ile-small font-bold shadow-lg transition-colors after:absolute after:-inset-2 after:content-[''] ${
                   spot.id === activeId
                     ? "bg-indigo-700 text-white ring-4 ring-indigo-200"
                     : visited.has(spot.id) || complete
@@ -249,7 +252,23 @@ export default function ImageHotspotBlock({
         </div>
 
         {block.data.caption ? (
-          <p className="mt-3 text-center text-sm text-slate-500">{block.data.caption}</p>
+          <p className="mt-3 text-center text-ile-small text-slate-500">{block.data.caption}</p>
+        ) : null}
+
+        {printMode && hasSpots ? (
+          <ol className="!m-0 mt-4 flex list-none flex-col gap-2.5 !p-0">
+            {spots.map((spot, index) => (
+              <li key={spot.id} className="!m-0 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-ile-small font-bold text-indigo-700">
+                  {index + 1}
+                </span>
+                <div className="min-w-0">
+                  <div className="font-heading text-ile-text font-bold leading-snug text-slate-900">{spot.title}</div>
+                  <div className="mt-1 text-ile-text text-slate-600">{spot.info}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
         ) : null}
 
         {/* Phones (and find mode): the same card reads under the image, where it has room to wrap. */}

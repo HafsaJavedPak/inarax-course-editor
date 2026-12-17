@@ -1,11 +1,12 @@
 "use client";
 
-// Copied from inara-next components/ile/ListenBox.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/ListenBox.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useSyncExternalStore } from "react";
 import { Square, Volume2 } from "lucide-react";
 import { useLessonLanguage, useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 
 /**
  * A short text with a Play button that reads it aloud in the browser's own computer voice,
@@ -38,6 +39,8 @@ function subscribeSpeaking(listener: () => void) {
 }
 
 export default function ListenBox({ title, text }: { title?: string; text: string }) {
+  // Printed, the text stands alone: a page cannot play it.
+  const printMode = useLessonPrintMode();
   const t = useLessonText();
   const language = useLessonLanguage();
   // False on the server, so the server and the browser render the same first frame.
@@ -87,21 +90,21 @@ export default function ListenBox({ title, text }: { title?: string; text: strin
   return (
     <div className="not-prose my-4 flex flex-col gap-3 rounded-2xl border border-violet-200 bg-violet-50/70 p-4">
       <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-violet-700 rtl:tracking-normal">
+        <span className="flex items-center gap-2 text-ile-small font-bold uppercase tracking-[0.1em] text-violet-700 rtl:tracking-normal">
           <Volume2 className="h-4 w-4" aria-hidden /> {title || t("listenTitle")}
         </span>
-        {supported ? (
+        {supported && !printMode ? (
           <button
             type="button"
             onClick={toggle}
-            className="flex items-center gap-1.5 rounded-full bg-violet-600 px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
+            className="flex items-center gap-1.5 rounded-full bg-violet-600 px-4 py-1.5 text-ile-small font-semibold text-white transition-colors hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
           >
             {speaking ? <Square className="h-3.5 w-3.5" aria-hidden /> : <Volume2 className="h-3.5 w-3.5" aria-hidden />}
             {speaking ? t("listenStop") : t("listenPlay")}
           </button>
         ) : null}
       </div>
-      <div className="whitespace-pre-line text-[14px] italic leading-relaxed text-slate-800">{text}</div>
+      <div className="whitespace-pre-line text-ile-text italic text-slate-800">{text}</div>
     </div>
   );
 }

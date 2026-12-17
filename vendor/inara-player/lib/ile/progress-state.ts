@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/progress-state.ts @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/progress-state.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { z } from "zod/v3";
@@ -14,6 +14,7 @@ export const ILE_PROGRESS_STATE_VERSION = 1 as const;
 export const IleBlockResultSchema = z.object({
   correct: z.boolean().optional(),
   attempts: z.number().int().positive().optional(),
+  hintsUsed: z.number().int().nonnegative().optional(),
   firstWrong: z.unknown().optional(),
   answer: z.unknown().optional(),
 });

@@ -1,9 +1,9 @@
 "use client";
 
-// Copied from inara-next components/MermaidRenderer.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/MermaidRenderer.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 
 let mermaidLoader: Promise<any> | null = null;
 let mermaidInitialized = false;
@@ -34,66 +34,87 @@ async function loadMermaidRuntime() {
   return mermaidApi;
 }
 
+/**
+ * Rendered diagrams, by chart text, shared by every MermaidRenderer on the page.
+ *
+ * The result used to live in component state, set from the render's promise. A diagram is
+ * remounted whenever the markdown around it re-renders, and after a remount that update could
+ * land on a component that was no longer the mounted one: the diagram stayed on "Rendering
+ * diagram..." for good, and the lesson PDF printed the placeholder. Keeping results in a store
+ * means whichever copy is mounted (on screen, or the PDF's) reads the finished diagram, and a
+ * remount shows it at once instead of rendering again.
+ */
+type Rendered =
+  | { status: "done"; svg: string; bindFunctions?: (element: Element) => void }
+  | { status: "error" };
+
+const rendered = new Map<string, Rendered>();
+const pending = new Set<string>();
+const listeners = new Set<() => void>();
+/** Mermaid needs a unique element id per render; reusing one let concurrent renders collide. */
+let renderSeq = 0;
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function publish(chart: string, result: Rendered) {
+  rendered.set(chart, result);
+  pending.delete(chart);
+  listeners.forEach((listener) => listener());
+}
+
+async function renderChart(chart: string, idPrefix: string, retry = false): Promise<void> {
+  try {
+    const mermaidApi = await loadMermaidRuntime();
+    const { svg, bindFunctions } = await mermaidApi.render(`${idPrefix}-${++renderSeq}`, chart);
+    publish(chart, { status: "done", svg, bindFunctions });
+  } catch {
+    if (!retry && chart.toLowerCase().startsWith("mindmap")) {
+      await new Promise((r) => setTimeout(r, 100));
+      return renderChart(chart, idPrefix, true);
+    }
+    publish(chart, { status: "error" });
+  }
+}
+
+function ensureRendered(chart: string, idPrefix: string) {
+  if (!chart || rendered.has(chart) || pending.has(chart)) return;
+  pending.add(chart);
+  void renderChart(chart, idPrefix);
+}
+
 export function MermaidRenderer({ chart }: { chart: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const reactId = useId();
   const safeId = `mermaid-${reactId.replace(/[^a-zA-Z0-9-]/g, "-")}`;
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
+  const chartStr = (typeof chart === "string" ? chart : String(chart)).trim();
+
+  const result = useSyncExternalStore(
+    subscribe,
+    () => rendered.get(chartStr),
+    () => undefined,
+  );
+  const isLoading = Boolean(chartStr) && !result;
+  const hasError = result?.status === "error";
 
   useEffect(() => {
-    let cancelled = false;
-    const chartStr = (typeof chart === "string" ? chart : String(chart)).trim();
-    const resetTimer = setTimeout(() => {
-      if (cancelled) return;
-      setIsLoading(true);
-      setHasError(false);
-    }, 0);
+    ensureRendered(chartStr, safeId);
+  }, [chartStr, safeId]);
 
-    if (!chartStr) {
-      setTimeout(() => {
-        if (!cancelled) setIsLoading(false);
-      }, 0);
-      return () => {
-        cancelled = true;
-        clearTimeout(resetTimer);
-      };
-    }
-
-    const renderDiagram = async (retry = false) => {
-      if (!ref.current) return;
-      try {
-        const mermaidApi = await loadMermaidRuntime();
-        const { svg, bindFunctions } = await mermaidApi.render(safeId, chartStr);
-        if (cancelled || !ref.current) return;
-        ref.current.innerHTML = svg;
-        bindFunctions?.(ref.current);
-        setIsLoading(false);
-      } catch {
-        if (cancelled || !ref.current) return;
-        if (!retry && chartStr.toLowerCase().startsWith("mindmap")) {
-          await new Promise((r) => setTimeout(r, 100));
-          renderDiagram(true);
-          return;
-        }
-        ref.current.textContent = chartStr;
-        setHasError(true);
-        setIsLoading(false);
-      }
-    };
-
-    renderDiagram();
-
-    return () => {
-      cancelled = true;
-      clearTimeout(resetTimer);
-    };
-  }, [chart, safeId]);
+  // Mermaid's click handlers attach to the inserted SVG, so they bind after it is in the DOM.
+  useEffect(() => {
+    if (result?.status === "done" && ref.current) result.bindFunctions?.(ref.current);
+  }, [result]);
 
   return (
     <div className="my-8">
+      {/* aria-busy also tells the lesson PDF download to wait for the diagram (lib/lesson-pdf/capture.ts). */}
       {isLoading && (
-        <div className="mb-3 rounded-xl border border-slate-200 bg-gradient-to-b from-slate-50 to-white p-4 shadow-sm">
+        <div aria-busy="true" className="mb-3 rounded-xl border border-slate-200 bg-gradient-to-b from-slate-50 to-white p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
@@ -109,10 +130,20 @@ export function MermaidRenderer({ chart }: { chart: string }) {
         </div>
       )}
 
-      <div
-        className={`mermaid flex justify-center rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-sm ${isLoading ? "h-0 overflow-hidden border-0 p-0 opacity-0" : "opacity-100"}`}
-        ref={ref}
-      />
+      {result?.status === "done" ? (
+        <div
+          className="mermaid flex justify-center rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-sm opacity-100"
+          ref={ref}
+          dangerouslySetInnerHTML={{ __html: result.svg }}
+        />
+      ) : (
+        <div
+          className={`mermaid flex justify-center rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-sm ${isLoading ? "h-0 overflow-hidden border-0 p-0 opacity-0" : "opacity-100"}`}
+          ref={ref}
+        >
+          {hasError ? chartStr : null}
+        </div>
+      )}
 
       {hasError && (
         <p className="mt-2 text-xs text-amber-700">

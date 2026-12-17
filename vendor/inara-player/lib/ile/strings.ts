@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/strings.ts @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/strings.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { normalizeLessonLanguage, type LessonLanguage } from "@/vendor/inara-player/lib/lesson-language";
@@ -28,9 +28,21 @@ const STRINGS = {
     Arabic: "أعد ضبط هذا الدرس وجرّب الأنشطة مرة أخرى. درجتك محفوظة بالفعل ولن تتغير.",
   },
   blockLoading: { English: "Loading lesson block", Arabic: "جارٍ تحميل جزء من الدرس" },
+  // Sections were added to a finished lesson since the learner finished it (lib/notifications-redo.ts).
+  newSectionsSinceFinished: {
+    English: "This lesson was updated since you finished it. Go through it to see what's new.",
+    Arabic: "تم تحديث هذا الدرس بعد أن أنهيته. راجعه لترى الجديد.",
+  },
+  // Two module quiz fails wiped this lesson's points (lib/ile/forced-replay.ts, lock replay).
+  replayAfterLock: {
+    English: "This module's quiz is locked. Go through its lessons again to earn your points back.",
+    Arabic: "اختبار هذه الوحدة مقفل. راجع دروسها مرة أخرى لتستعيد نقاطك.",
+  },
+  gotIt: { English: "Got it", Arabic: "حسنًا" },
 
   // Lesson intro (first part only)
   introObjectives: { English: "By the end, you'll be able to:", Arabic: "في نهاية هذا الدرس ستكون قادرًا على:" },
+  introObjectivesModule: { English: "By the end of this module, you'll be able to:", Arabic: "في نهاية هذه الوحدة ستكون قادرًا على:" },
   introMinutes: { English: "{min}–{max} min", Arabic: "{min}–{max} دقيقة" },
   introParts: { English: "{n} parts", Arabic: "{n} أجزاء" },
   introPoints: { English: "Up to {points} points", Arabic: "حتى {points} نقطة" },
@@ -45,8 +57,6 @@ const STRINGS = {
   blockTimeline: { English: "Step through", Arabic: "خطوة بخطوة" },
   blockHotspot: { English: "Explore the image", Arabic: "استكشف الصورة" },
   ptsTotal: { English: "{points} pts", Arabic: "{points} نقطة" },
-  ptsEach: { English: "{points} pts each", Arabic: "{points} نقطة لكل فراغ" },
-  ptsPerMatch: { English: "{points} pts per match", Arabic: "{points} نقطة لكل مطابقة" },
 
   // Footer navigation
   back: { English: "Back", Arabic: "رجوع" },
@@ -65,14 +75,51 @@ const STRINGS = {
   points: { English: "+{earned} points", Arabic: "+{earned} نقطة" },
   pointsOf: { English: "+{earned} points of {max}", Arabic: "+{earned} نقطة من {max}" },
 
+  // Hints on the graded activities (lib/ile/hints.ts)
+  /** Points badge once a hint has lowered what the activity is worth. */
+  ptsNowOf: { English: "{now} of {max} pts", Arabic: "{now} من {max} نقطة" },
+  help: { English: "Help", Arabic: "مساعدة" },
+  helpUse: { English: "Use help", Arabic: "استخدم المساعدة" },
+  helpCancel: { English: "Cancel", Arabic: "إلغاء" },
+  helpCost: { English: "Costs {cost} pts", Arabic: "تكلّف {cost} نقطة" },
+  helpNone: { English: "No help left", Arabic: "لا توجد مساعدة أخرى" },
+  /** What the next hint will do, said before it is used. */
+  hintNextCross: { English: "Remove a wrong option", Arabic: "احذف خيارًا خاطئًا" },
+  hintNextTick: { English: "Tick a right option", Arabic: "حدّد خيارًا صحيحًا" },
+  hintNextCount: { English: "Show how many are right", Arabic: "اعرض عدد الإجابات الصحيحة" },
+  hintNextCrossEach: { English: "Remove a wrong option in each blank", Arabic: "احذف خيارًا خاطئًا في كل فراغ" },
+  hintNextFill: { English: "Fill in a blank", Arabic: "املأ فراغًا" },
+  hintNextLockFirst: { English: "Lock the first step", Arabic: "ثبّت الخطوة الأولى" },
+  hintNextLockLast: { English: "Lock the last step", Arabic: "ثبّت الخطوة الأخيرة" },
+  hintNextLockMore: { English: "Lock another step", Arabic: "ثبّت خطوة أخرى" },
+  hintNextPlace: { English: "Place an item in its group", Arabic: "ضع عنصرًا في مجموعته" },
+  hintNextPlaceTwo: { English: "Place two items in their groups", Arabic: "ضع عنصرين في مجموعتيهما" },
+  hintCrossed: { English: "A wrong option is crossed out.", Arabic: "تم شطب خيار خاطئ." },
+  hintTicked: { English: "A right option is ticked for you.", Arabic: "تم تحديد خيار صحيح نيابةً عنك." },
+  hintRightCount: { English: "{n} of the options are right.", Arabic: "عدد الخيارات الصحيحة: {n}." },
+  hintCrossedEach: {
+    English: "A wrong option is crossed out in each blank.",
+    Arabic: "تم شطب خيار خاطئ في كل فراغ.",
+  },
+  hintFilled: { English: "A blank is filled in for you.", Arabic: "تم ملء فراغ نيابةً عنك." },
+  hintLockedFirst: { English: "The first step is locked in place.", Arabic: "تم تثبيت الخطوة الأولى في مكانها." },
+  hintLockedLast: { English: "The last step is locked in place.", Arabic: "تم تثبيت الخطوة الأخيرة في مكانها." },
+  hintLockedMore: { English: "Another step is locked in place.", Arabic: "تم تثبيت خطوة أخرى في مكانها." },
+  hintPlaced: { English: "An item is placed in its group for you.", Arabic: "تم وضع عنصر في مجموعته نيابةً عنك." },
+  hintPlacedTwo: { English: "Two items are placed in their groups for you.", Arabic: "تم وضع عنصرين في مجموعتيهما نيابةً عنك." },
+
   // Multiple choice
   submitAnswer: { English: "Submit answer", Arabic: "إرسال الإجابة" },
   mcqWrong: { English: "Not quite. Pick another option and submit again.", Arabic: "إجابة غير صحيحة. اختر إجابة أخرى وأرسلها مرة أخرى." },
   mcqMultiWrong: {
-    English: "Not quite. Adjust your choices and submit again.",
-    Arabic: "ليست كل اختياراتك صحيحة. عدّلها وأرسلها مرة أخرى.",
+    English: "Not quite. Pick the correct ones only and submit again.",
+    Arabic: "ليست كل اختياراتك صحيحة. اختر الإجابات الصحيحة فقط وأرسلها مرة أخرى.",
   },
-  mcqSelectAll: { English: "Select all that apply.", Arabic: "اختر كل ما ينطبق." },
+  mcqHint: { English: "Choose the correct answer.", Arabic: "اختر الإجابة الصحيحة." },
+  mcqHintMulti: { English: "Choose all the correct answers.", Arabic: "اختر كل الإجابات الصحيحة." },
+  fillBlankHint: { English: "Fill in each blank, then check your answers.", Arabic: "املأ كل فراغ، ثم تحقق من إجاباتك." },
+  flipCardsHint: { English: "Tap each card to flip it.", Arabic: "اضغط على كل بطاقة لقلبها." },
+  addLayerHint: { English: "Add each layer to see how the picture builds up.", Arabic: "أضف كل طبقة لترى كيف تكتمل الصورة." },
 
   // Back-to-back multiple choice, shown one question at a time
   quizQuestionOf: { English: "Question {n} of {total}", Arabic: "السؤال {n} من {total}" },
@@ -89,22 +136,34 @@ const STRINGS = {
 
   // Fill in the blanks
   selectPlaceholder: { English: "Select…", Arabic: "اختر…" },
-  fillWrong: {
-    English: "Not quite. Change the highlighted answers and check again.",
-    Arabic: "ليست كل الإجابات صحيحة. غيّر الإجابات المميّزة وتحقق مرة أخرى.",
-  },
 
   // Categorization
   categorizationHint: {
-    English: "Drag each item into the right group, or tap an item and then a group.",
-    Arabic: "اسحب كل عنصر إلى المجموعة الصحيحة، أو اضغط على العنصر ثم على المجموعة.",
+    English:
+      "Drag each item into the right group, or tap an item and then a group. You have two tries. If it's still not right after the second, we'll show you the answer so you can review it and move on.",
+    Arabic:
+      "اسحب كل عنصر إلى المجموعة الصحيحة، أو اضغط على العنصر ثم على المجموعة. لديك محاولتان. إذا لم تكن الإجابة صحيحة بعد المحاولة الثانية، سنعرض لك الإجابة الصحيحة لتراجعها وتتابع.",
   },
   checkAnswers: { English: "Check answers", Arabic: "تحقق من الإجابات" },
   /** On each bucket after a check: how many of the items placed in it belong there. */
   bucketCount: { English: "{correct} of {total} correct", Arabic: "{correct} من {total} صحيحة" },
 
   // Sequencing
+  sequencingHint: {
+    English:
+      "Drag the steps into the right order. You have two tries. If it's still not right after the second, we'll show you the answer so you can review it and move on.",
+    Arabic:
+      "اسحب الخطوات إلى الترتيب الصحيح. لديك محاولتان. إذا لم يكن الترتيب صحيحًا بعد المحاولة الثانية، سنعرض لك الإجابة الصحيحة لتراجعها وتتابع.",
+  },
   checkOrder: { English: "Check order", Arabic: "تحقق من الترتيب" },
+
+  // Put in Order and Sort into groups: two tries, then the answer is shown (lib/ile/tries.ts).
+  // Fill in the blanks: one check, then the answer is shown.
+  oneTryLeft: { English: "One try left.", Arabic: "تبقّت محاولة واحدة." },
+  answerRevealed: {
+    English: "Here's the correct answer. Review it, then continue.",
+    Arabic: "هذه هي الإجابة الصحيحة. راجعها ثم تابع.",
+  },
   sequencingWrong: {
     English: "Not quite. None of the steps are in the right place yet.",
     Arabic: "لا توجد خطوة في مكانها الصحيح بعد.",
@@ -204,14 +263,18 @@ const STRINGS = {
   blockSliderJudge: { English: "Slide and decide", Arabic: "حرّك وقرّر" },
   blockSliderRate: { English: "Rate yourself", Arabic: "قيّم نفسك" },
   sliderHintJudge: { English: "Set each one, then lock it in.", Arabic: "اضبط كل واحد، ثم ثبّته." },
-  sliderHintRate: { English: "Move every slider.", Arabic: "حرّك كل مؤشر." },
+  sliderHintRate: { English: "Pick a level for each one.", Arabic: "اختر مستوى لكل واحد." },
   sliderLock: { English: "Lock it in", Arabic: "ثبّت" },
   sliderGood: { English: "Good call.", Arabic: "اختيار موفق." },
   sliderBest: { English: "Hmm. Best: {levels}.", Arabic: "همم. الأنسب: {levels}." },
   sliderOr: { English: " or ", Arabic: " أو " },
   sliderJudgeScore: { English: "{n} of {total} set at a responsible level.", Arabic: "{n} من {total} في مستوى مسؤول." },
   sliderTryAgain: { English: "Try again", Arabic: "حاول مجددًا" },
-  sliderMoveAll: { English: "Move every slider to see your summary.", Arabic: "حرّك كل المؤشرات لترى الملخص." },
+  sliderScore: { English: "Your score: {n} out of {max}.", Arabic: "نتيجتك: {n} من {max}." },
+  sliderScoreAll: { English: "Pick a level for each one to see your score.", Arabic: "اختر مستوى لكل واحد لترى نتيجتك." },
+  sliderPoint: { English: "1 point", Arabic: "نقطة واحدة" },
+  sliderPoints: { English: "{n} points", Arabic: "{n} نقاط" },
+  sliderMoveAll: { English: "Pick a level for each one to see your summary.", Arabic: "اختر مستوى لكل واحد لترى الملخص." },
   sliderEven: { English: "You rated yourself evenly across all {total} at {n}/{max}.", Arabic: "قيّمت نفسك بالتساوي في الـ{total} كلها بـ{n}/{max}." },
   sliderSummary: {
     English: "Your strongest area: {high} ({hn}/{max}). Your area to grow next: {low} ({ln}/{max}).",
@@ -223,7 +286,7 @@ const STRINGS = {
   sortRight: { English: "Correct.", Arabic: "صحيح." },
   sortWrong: { English: "Not quite. It's {label}.", Arabic: "ليس تمامًا. الصحيح: {label}." },
   sortScore: { English: "{n} of {total} correct.", Arabic: "{n} من {total} صحيحة." },
-  sortTryAgain: { English: "Try the wrong ones again", Arabic: "أعد المحاولة في الخاطئة" },
+  sortCheck: { English: "Check my answers", Arabic: "تحقّق من إجاباتي" },
   sortCount: { English: "{n} of {total}", Arabic: "{n} من {total}" },
 
   // Scenario sort (scenario_sort).
@@ -248,7 +311,7 @@ const STRINGS = {
   spotLegend: { English: "In the text: green = caught, red dashed = missed, amber = flagged but fine.", Arabic: "في النص: الأخضر = اكتشفته، والأحمر المتقطع = فاتك، والكهرماني = وضعت عليه علامة لكنه سليم." },
   spotFine: { English: "This sentence was fine. Nothing wrong here.", Arabic: "هذه الجملة سليمة. لا خطأ هنا." },
   spotRight: { English: "Right problem, right label:", Arabic: "المشكلة صحيحة والتصنيف صحيح:" },
-  spotMainly: { English: "Good catch. It's mainly {label}:", Arabic: "التقاط جيد. المشكلة أساسًا في {label}:" },
+  spotMainly: { English: "Good catch.", Arabic: "التقاط جيد." },
   spotAnswerKey: { English: "Answer key", Arabic: "مفتاح الإجابات" },
   spotMissed: { English: "Missed:", Arabic: "فاتك:" },
   spotFixLabel: { English: "Fix:", Arabic: "التصحيح:" },
@@ -339,6 +402,43 @@ const STRINGS = {
     Arabic: "صنّف كل الرسائل، ودرّب نموذجك، ثم جرّب تجربة.",
   },
 
+  // Python REPL (python_repl).
+  blockPython: { English: "Try it in Python", Arabic: "جرّبها في Python" },
+  pythonHint: {
+    English: "Edit the code and press Run (or Shift + Enter) to run it.",
+    Arabic: "عدّل الكود واضغط «تشغيل» (أو Shift + Enter) لتشغيله.",
+  },
+  pythonNotebookHint: {
+    English: "Run the code cells in order. Each one can use what the cells above it made.",
+    Arabic: "شغّل خلايا الكود بالترتيب. كل خلية تستطيع استخدام ما أنشأته الخلايا التي فوقها.",
+  },
+  pythonRun: { English: "Run", Arabic: "تشغيل" },
+  pythonRunAll: { English: "Run all", Arabic: "تشغيل الكل" },
+  pythonRunCell: { English: "Run this cell", Arabic: "شغّل هذه الخلية" },
+  pythonStop: { English: "Stop", Arabic: "إيقاف" },
+  pythonResetCode: { English: "Reset code", Arabic: "استعادة الكود" },
+  pythonStartOver: { English: "Start over", Arabic: "البدء من جديد" },
+  pythonStopped: { English: "Stopped.", Arabic: "تم الإيقاف." },
+  pythonStoppedNotebook: {
+    English: "Stopped. Python restarted, so run the cells above again first.",
+    Arabic: "تم الإيقاف. أُعيد تشغيل Python، لذا شغّل الخلايا التي فوق هذه أولًا.",
+  },
+  pythonTruncated: {
+    English: "The output was too long, so only the first part is shown.",
+    Arabic: "النتيجة طويلة جدًا، لذا يظهر الجزء الأول منها فقط.",
+  },
+  pythonLoadFailed: {
+    English: "Python couldn't load. Check your connection and try again.",
+    Arabic: "تعذّر تحميل Python. تحقّق من اتصالك وحاول مرة أخرى.",
+  },
+  pythonNoInput: {
+    English: "input() doesn't work here. Put the value straight into the code instead.",
+    Arabic: "input() لا تعمل هنا. اكتب القيمة مباشرةً في الكود بدلًا من ذلك.",
+  },
+  pythonFirstLoad: { English: "The first time can take a little while to open.", Arabic: "قد يستغرق الفتح بعض الوقت في المرة الأولى." },
+  pythonLoading: { English: "Loading Python…", Arabic: "جارٍ تحميل Python…" },
+  pythonEditor: { English: "Python editor", Arabic: "محرر Python" },
+
   // Meaning map (meaning_map).
   mapHint: { English: "Tap a word to see its nearest neighbours.", Arabic: "اضغط على كلمة لترى أقرب الكلمات إليها." },
   mapIdle: { English: "Tap a word on the map.", Arabic: "اضغط على كلمة في الخريطة." },
@@ -355,9 +455,11 @@ const STRINGS = {
 
   // Context window slider
   blockContextWindow: { English: "The context window", Arabic: "نافذة السياق" },
+  // Says what to do with the slider: learners missed that the activity is the slider. The Arabic
+  // names no direction, because in a right-to-left lesson the slider shrinks towards the right.
   contextWindowHint: {
-    English: "Shrink the window until an early detail falls out of view.",
-    Arabic: "صغّر النافذة حتى يخرج تفصيل مبكر عن مجال الرؤية.",
+    English: "Drag the slider to the left until the first message drops out of the AI's memory.",
+    Arabic: "حرّك المؤشر لتقليل عدد الرسائل حتى تخرج الرسالة الأولى من ذاكرة الذكاء الاصطناعي.",
   },
   contextWindowLabel: {
     English: "Context window: {n} most recent messages",
@@ -537,8 +639,18 @@ const STRINGS = {
   next: { English: "Next", Arabic: "التالي" },
   takeModuleQuiz: { English: "Take Module Quiz", Arabic: "ابدأ اختبار الوحدة" },
   finishCourse: { English: "Finish Course", Arabic: "إنهاء الدورة" },
+  // Brief confirmation between finishing a lesson and opening whatever comes next.
+  lessonCompletedTitle: { English: "Lesson completed", Arabic: "اكتمل الدرس" },
+  lessonCompletedBody: {
+    English: "Great job! You have successfully completed this lesson.",
+    Arabic: "أحسنت! لقد أكملت هذا الدرس بنجاح.",
+  },
+  lessonUpNext: { English: "Up next: {title}", Arabic: "التالي: {title}" },
+  lessonUpNextQuiz: { English: "Up next: the module quiz", Arabic: "التالي: اختبار الوحدة" },
+  lessonUpNextCourse: { English: "That was the last lesson. Taking you back to the course.", Arabic: "كان هذا آخر درس. سنعيدك إلى الدورة." },
   moduleQuizPassed: { English: "Module Quiz Passed", Arabic: "تم اجتياز اختبار الوحدة" },
   backToCourse: { English: "Back to course overview", Arabic: "العودة إلى نظرة عامة على الدورة" },
+  nextLesson: { English: "Next lesson", Arabic: "الدرس التالي" },
   courseProgress: { English: "Course progress", Arabic: "تقدّم الدورة" },
 
   // Module quiz. The mandatory gated exit from every module, so its chrome has to follow
@@ -549,11 +661,58 @@ const STRINGS = {
     Arabic: "السؤال {current} من {total} · {percent}% للنجاح",
   },
   moduleQuizNotYet: { English: "Not quite yet", Arabic: "ليس بعد" },
+  // Shown before the first question: the quiz only opens once every lesson is done.
+  moduleQuizIntroBody: {
+    English:
+      "You've completed all the lessons in this module. You're now ready to take the module quiz. You need to score {percent}% or more in order to continue to the next module.",
+    Arabic:
+      "لقد أكملت جميع دروس هذه الوحدة، وأنت الآن جاهز لاختبار الوحدة. تحتاج إلى الحصول على {percent}% أو أكثر للانتقال إلى الوحدة التالية.",
+  },
+  moduleQuizStart: { English: "Start quiz", Arabic: "ابدأ الاختبار" },
   moduleQuizAlreadyPassed: {
     English: "You've already passed this quiz — your result is saved, so there's nothing to retake.",
     Arabic: "لقد اجتزت هذا الاختبار بالفعل — نتيجتك محفوظة ولا حاجة لإعادته.",
   },
   moduleQuizScore: { English: "Your score: {percent}%", Arabic: "نتيجتك: {percent}%" },
+  // Failing costs points; a second fail locks the quiz (lib/module-quiz/points.ts).
+  moduleQuizFailCost: {
+    English: "This attempt cost you {points} points.",
+    Arabic: "كلّفتك هذه المحاولة {points} نقطة.",
+  },
+  moduleQuizFailWarning: {
+    English: "If you don't pass next time, the quiz locks until you earn enough points back in this module.",
+    Arabic: "إذا لم تنجح في المرة القادمة، فسيُقفل الاختبار حتى تستعيد ما يكفي من النقاط في هذه الوحدة.",
+  },
+  // After the quiz's one lock: no warning, since the next fail counts as a pass.
+  moduleQuizFailRetry: {
+    English: "You need {percent}% to pass. Try again when you're ready.",
+    Arabic: "تحتاج إلى {percent}% للنجاح. حاول مرة أخرى عندما تكون مستعدًا.",
+  },
+  // The second fail after the lock counts as a pass (lib/module-quiz/points.ts).
+  moduleQuizMovedOnTitle: { English: "Next module unlocked", Arabic: "تم فتح الوحدة التالية" },
+  moduleQuizMovedOnBody: {
+    English: "You've used all your attempts at this quiz, so we've opened the next module for you.",
+    Arabic: "لقد استنفدت جميع محاولاتك في هذا الاختبار، لذا فتحنا لك الوحدة التالية.",
+  },
+  // The same, when there is no lesson after it to open now.
+  moduleQuizCompleteTitle: { English: "Quiz complete", Arabic: "اكتمل الاختبار" },
+  moduleQuizCompleteBody: {
+    English: "You've used all your attempts at this quiz, so it now counts as complete.",
+    Arabic: "لقد استنفدت جميع محاولاتك في هذا الاختبار، لذا أصبح يُحتسب مكتملًا.",
+  },
+  moduleQuizLockedNow: {
+    English: "Quiz is locked for you until you regain {points} points.",
+    Arabic: "الاختبار مقفل حتى تستعيد {points} نقطة.",
+  },
+  moduleQuizLockedTitle: { English: "Quiz locked", Arabic: "الاختبار مقفل" },
+  moduleQuizLockedBody: {
+    English: "Earn {points} more points in this module to unlock this quiz.",
+    Arabic: "اكسب {points} نقطة إضافية في هذه الوحدة لفتح هذا الاختبار.",
+  },
+  moduleQuizLockedProgress: {
+    English: "{earned} / {needed} points",
+    Arabic: "{earned} / {needed} نقطة",
+  },
   moduleQuizReviewHeading: { English: "Review your answers", Arabic: "مراجعة إجاباتك" },
   moduleQuizYourAnswer: { English: "Your answer: {answer}", Arabic: "إجابتك: {answer}" },
   moduleQuizCorrectAnswer: {
@@ -568,7 +727,7 @@ const STRINGS = {
   openOutline: { English: "Course outline", Arabic: "محتويات الدورة" },
   sectionSummary: { English: "Part {current} of {total}", Arabic: "الجزء {current} من {total}" },
   lessonPosition: { English: "Module {module} · Lesson {lesson}", Arabic: "الوحدة {module} · الدرس {lesson}" },
-  sectionMinutes: { English: "about {n} min", Arabic: "حوالي {n} د" },
+  sectionMinutes: { English: "About {n} min", Arabic: "حوالي {n} د" },
   enterFocusMode: { English: "Hide side panels", Arabic: "إخفاء اللوحات الجانبية" },
   exitFocusMode: { English: "Show side panels", Arabic: "إظهار اللوحات الجانبية" },
   toggleNavigation: { English: "Toggle navigation", Arabic: "إظهار أو إخفاء القائمة" },
@@ -631,6 +790,52 @@ const STRINGS = {
   hotspotNext: { English: "Next point", Arabic: "النقطة التالية" },
   interactiveDiagram: { English: "Interactive diagram", Arabic: "رسم تفاعلي" },
   close: { English: "Close", Arabic: "إغلاق" },
+  // After-level questionnaire (components/student/LevelFeedbackDialog.tsx)
+  feedbackTitle: { English: "Feedback", Arabic: "ملاحظاتك" },
+  feedbackScale: {
+    English: "Rate from 1 (poor) to 5 (excellent)",
+    Arabic: "قيّم من 1 (ضعيف) إلى 5 (ممتاز)",
+  },
+  feedbackRateOverall: {
+    English: "Overall, how would you rate the {level} level?",
+    Arabic: "بشكل عام، كيف تقيّم مستوى {level}؟",
+  },
+  feedbackRateClarity: { English: "How clear were the lessons?", Arabic: "ما مدى وضوح الدروس؟" },
+  feedbackRateUsefulness: {
+    English: "How useful was the {level} level for your work?",
+    Arabic: "ما مدى فائدة مستوى {level} في عملك؟",
+  },
+  feedbackRateActivities: {
+    English: "How helpful were the activities and quizzes?",
+    Arabic: "ما مدى فائدة الأنشطة والاختبارات؟",
+  },
+  feedbackRatePlatform: {
+    English: "Overall, how would you rate the inaraX platform?",
+    Arabic: "بشكل عام، كيف تقيّم منصة inaraX؟",
+  },
+  feedbackIntro: {
+    English: "Please share your feedback. It helps us improve the platform.",
+    Arabic: "يرجى مشاركة ملاحظاتك، فهي تساعدنا على تحسين المنصة.",
+  },
+  feedbackLikedMostPlaceholder: { English: "Tell us what you liked...", Arabic: "أخبرنا بما أعجبك..." },
+  feedbackCouldBeBetterPlaceholder: {
+    English: "Share your suggestions...",
+    Arabic: "شاركنا اقتراحاتك...",
+  },
+  feedbackOptional: { English: "Optional", Arabic: "اختياري" },
+  feedbackLikedMost: { English: "What did you like most?", Arabic: "ما الذي أعجبك أكثر؟" },
+  feedbackCouldBeBetter: { English: "What could be done better?", Arabic: "ما الذي يمكن تحسينه؟" },
+  feedbackStar: { English: "{n} out of 5", Arabic: "{n} من 5" },
+  feedbackSubmit: { English: "Submit", Arabic: "إرسال" },
+  feedbackRateAll: {
+    English: "Please rate all the questions above.",
+    Arabic: "يرجى تقييم جميع الأسئلة أعلاه.",
+  },
+  feedbackThanks: { English: "Thanks for your feedback.", Arabic: "شكرًا على ملاحظاتك." },
+  feedbackSendFailed: {
+    English: "Couldn't send your feedback. Please try again.",
+    Arabic: "تعذّر إرسال ملاحظاتك. يرجى المحاولة مرة أخرى.",
+  },
 } as const satisfies Record<string, Record<LessonLanguage, string>>;
 
 export type IleStringKey = keyof typeof STRINGS;

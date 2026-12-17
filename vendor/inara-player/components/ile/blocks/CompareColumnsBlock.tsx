@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/CompareColumnsBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/CompareColumnsBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import Markdown from "@/vendor/inara-player/components/Markdown";
@@ -17,7 +17,7 @@ const DEFAULT_COLORS: BlockColor[] = ["emerald", "amber", "indigo"];
 export default function CompareColumnsBlock({ block }: { block: CompareColumns }) {
   const { prompt, columns, caption } = block.data;
   return (
-    <figure className="ile-block !m-0 flex flex-col gap-3">
+    <figure className="ile-block !mx-0 !mb-0 flex flex-col gap-3">
       {prompt ? (
         <div className={BLOCK_BODY_TEXT}>
           <Markdown content={prompt} variant="lesson" />
@@ -28,18 +28,19 @@ export default function CompareColumnsBlock({ block }: { block: CompareColumns }
           const tone = COLOR_CLASSES[col.color ?? DEFAULT_COLORS[i]];
           return (
             <div key={col.id} className={`flex flex-col overflow-hidden rounded-2xl border ${tone.soft}`}>
-              <div className={`flex items-center gap-2 px-4 py-2.5 font-montserrat text-[14px] font-bold ${tone.solid}`}>
+              <div className={`flex items-center gap-2 px-4 py-2.5 font-heading text-ile-text font-bold ${tone.solid}`}>
                 {col.icon ? <span aria-hidden>{col.icon}</span> : null}
                 {col.title}
               </div>
-              <div className="bg-white/70 px-4 py-3 text-slate-800 [&_.md-paragraph:last-child]:!mb-0 [&_.md-paragraph]:!text-[14px] [&_li]:!text-[14px] [&_li]:!leading-[1.55] [&_ol]:!mb-0 [&_ul]:!mb-0 [&_ul]:!space-y-1">
+              {/* flex-1: the shorter column's body fills its card, so no tinted strip shows below it. */}
+              <div className="flex-1 bg-white/70 px-4 py-3 text-slate-800 [&_.md-paragraph:last-child]:!mb-0 [&_ol]:!mb-3 [&_ul]:!mb-3 [&_ol:last-child]:!mb-0 [&_ul:last-child]:!mb-0 [&_ul]:!space-y-1">
                 <Markdown content={col.body} variant="lesson" />
               </div>
             </div>
           );
         })}
       </div>
-      {caption ? <figcaption className="text-center text-sm text-slate-500">{caption}</figcaption> : null}
+      {caption ? <figcaption className="text-center text-ile-small text-slate-500">{caption}</figcaption> : null}
     </figure>
   );
 }

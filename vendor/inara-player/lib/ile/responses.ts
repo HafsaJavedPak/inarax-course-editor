@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/responses.ts @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/responses.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import {
@@ -66,6 +66,64 @@ export function findFreeResponseBlock(
     }
   }
   return null;
+}
+
+/**
+ * Activity blocks whose learner state is saved alongside the written answers, so a revisit
+ * shows what the learner built or picked instead of a blank block marked complete. The rest
+ * either lose nothing on a revisit (a done checklist is fully ticked, a done walkthrough is
+ * fully visited) or replay as an answer key once done (the graded ones, except the colour sort,
+ * which is answered once and keeps the learner's own picks, right and wrong).
+ */
+export const ACTIVITY_ANSWER_BLOCK_TYPES: ReadonlySet<LessonBlock["type"]> = new Set<LessonBlock["type"]>([
+  "prompt_builder",
+  "slider_set",
+  "scenario_sort",
+  "decision_tree",
+  "quick_question",
+  "filter_compare",
+  "workflow_simulator",
+  "data_sandbox",
+  "train_model",
+  "spot_the_errors",
+  "dual_chatbot",
+  "be_the_model",
+  "agent_simulator",
+  "color_sort",
+  // These keep only the hints used, so a reload cannot hand out the hints again.
+  "mcq",
+  "fill_blank",
+  "sequencing",
+  "categorization",
+]);
+
+/** Upper bound on one saved activity answer (its state as JSON). */
+export const ACTIVITY_ANSWER_MAX_CHARS = 8000;
+
+/** The block with this id when its answers are saved (a written answer or an activity), else null. */
+export function findAnswerableBlock(content: LessonContent, blockId: string): LessonBlock | null {
+  for (const section of content.sections) {
+    for (const block of section.blocks) {
+      if (block.id !== blockId) continue;
+      return block.type === "free_response" || ACTIVITY_ANSWER_BLOCK_TYPES.has(block.type) ? block : null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Why the server should refuse this activity answer, or null. An activity answer is only ever
+ * read back by its own block, which checks every value against the block as it is now, so the
+ * server only needs it to be a JSON object within the size cap.
+ */
+export function activityAnswerProblem(response: string): string | null {
+  if (response.length > ACTIVITY_ANSWER_MAX_CHARS) return "Answer is too long";
+  try {
+    const value: unknown = JSON.parse(response);
+    return value && typeof value === "object" && !Array.isArray(value) ? null : "Answer is not an activity answer";
+  } catch {
+    return "Answer is not an activity answer";
+  }
 }
 
 /** How many entries a form block has, and how many must be complete to submit. */

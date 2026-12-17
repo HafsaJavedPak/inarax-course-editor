@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/DataSandboxBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/DataSandboxBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useMemo, useState } from "react";
@@ -9,6 +9,8 @@ import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonPr
 import { useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
 import { BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
 import { EXPLORE_POINTS } from "@/vendor/inara-player/lib/ile/scoring";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
+import { useActivityAnswer } from "@/vendor/inara-player/components/ile/useActivityAnswer";
 import {
   defaultMetricId,
   formatMetric,
@@ -22,7 +24,38 @@ import {
 } from "@/vendor/inara-player/lib/ile/simulators/data-sandbox";
 
 type SandboxBlock = Extract<LessonBlock, { type: "data_sandbox" }>;
+type SandboxDataset = SandboxBlock["data"]["datasets"][number];
 type JudgmentPick = { saidAiCorrect: boolean };
+
+/** The dataset as a table. On screen it scrolls inside a fixed height; printed it runs full length. */
+function DataTable({ dataset, capped }: { dataset: SandboxDataset; capped: boolean }) {
+  return (
+    <div className={`${capped ? "max-h-64 overflow-auto " : ""}rounded-xl border border-slate-200`}>
+      <table className="min-w-full text-start text-ile-text">
+        <thead className="sticky top-0 bg-slate-50 text-ile-small uppercase text-slate-500">
+          <tr>
+            {dataset.columns.map((c) => (
+              <th key={c.id} className="px-3 py-2 font-semibold">
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {dataset.rows.map((row, i) => (
+            <tr key={i} className="border-t border-slate-100">
+              {dataset.columns.map((c) => (
+                <td key={c.id} className="px-3 py-1.5 text-slate-800">
+                  {String(row[c.id] ?? "")}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function BarChart({
   labels,
@@ -86,6 +119,7 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
   const t = useLessonText();
   const { markBlockComplete, isBlockComplete } = useLessonProgress();
   const complete = isBlockComplete(block.id);
+  const printMode = useLessonPrintMode();
   const { datasets, min_judgments: minJudgments } = block.data;
 
   const [datasetId, setDatasetId] = useState(datasets[0]?.id ?? "");
@@ -95,6 +129,18 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
   );
   const [picks, setPicks] = useState<Record<string, JudgmentPick>>({});
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
+  useActivityAnswer(block.id, { dataset: datasetId, picks }, (saved) => {
+    const judgmentIds = new Set(datasets.flatMap((d) => d.judgments.map((j) => j.id)));
+    const raw = saved.picks && typeof saved.picks === "object" ? (saved.picks as Record<string, unknown>) : {};
+    const kept: Record<string, JudgmentPick> = {};
+    for (const [id, pick] of Object.entries(raw)) {
+      const said = pick && typeof pick === "object" ? (pick as { saidAiCorrect?: unknown }).saidAiCorrect : undefined;
+      if (judgmentIds.has(id) && typeof said === "boolean") kept[id] = { saidAiCorrect: said };
+    }
+    setPicks(kept);
+    const savedDataset = datasets.find((d) => d.id === saved.dataset);
+    if (savedDataset) setDatasetId(savedDataset.id);
+  });
 
   const dataset = datasets.find((d) => d.id === datasetId) ?? datasets[0];
   const judgedIds = useMemo(() => new Set(Object.keys(picks)), [picks]);
@@ -114,6 +160,94 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
   }, [judgedIds, minJudgments, complete, block.id, markBlockComplete]);
 
   if (!dataset) return null;
+
+  const heading = (
+    <>
+      {block.data.title ? (
+        <div className="font-heading text-ile-text font-bold leading-snug text-slate-900">
+          {block.data.title}
+        </div>
+      ) : null}
+      {block.data.subtitle ? (
+        <p className="text-ile-text text-slate-600">{block.data.subtitle}</p>
+      ) : null}
+    </>
+  );
+
+  // Printed, every dataset is shown in turn with its chart (or its table when nothing is
+  // numeric), then each AI claim with the right verdict marked and the true answer. No CSV
+  // buttons, no judged counter.
+  if (printMode) {
+    return (
+      <BlockCard
+        kind="data_sandbox"
+        points={t("ptsTotal", { points: EXPLORE_POINTS })}
+        hint={t("sandboxHint", { n: minJudgments })}
+        complete={complete}
+      >
+        {heading}
+        {datasets.map((d) => {
+          const metric = numericColumns(d).find((c) => c.id === defaultMetricId(d));
+          const dLabelCol = d.columns.find((c) => !c.numeric) ?? d.columns[0]!;
+          return (
+            <div key={d.id} className="flex flex-col gap-5">
+              <span className="self-start rounded-full border border-indigo-600 bg-indigo-600 px-3 py-1.5 text-ile-small font-semibold text-white">
+                {d.label}
+              </span>
+              {d.info ? <p className="text-ile-text text-slate-600">{d.info}</p> : null}
+              {metric ? (
+                <div className="space-y-2">
+                  <span className="inline-block rounded-full border border-amber-500 bg-amber-50 px-3 py-1 text-ile-small font-semibold text-amber-900">
+                    {metric.label}
+                  </span>
+                  <div className="rounded-xl border border-slate-200 bg-white p-3">
+                    <BarChart
+                      labels={d.rows.map((r) => String(r[dLabelCol.id] ?? ""))}
+                      values={metricValues(d, metric.id)}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <DataTable dataset={d} capped={false} />
+              )}
+              <div className="space-y-3">
+                {d.judgments.map((j) => (
+                  <div key={j.id} className="rounded-xl border border-slate-200 bg-white px-3.5 py-3 space-y-2">
+                    <p className="text-ile-text font-semibold text-slate-900">{j.question}</p>
+                    <p className="rounded-lg bg-slate-50 px-3 py-2 text-ile-text text-slate-700">
+                      <span className="font-semibold text-slate-500">{t("sandboxAiSays")} </span>
+                      {j.ai_claim}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <span
+                        className={`rounded-lg border px-3 py-1.5 text-ile-small font-semibold ${
+                          j.ai_correct ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white text-slate-400"
+                        }`}
+                      >
+                        {t("sandboxAiRight")}
+                      </span>
+                      <span
+                        className={`rounded-lg border px-3 py-1.5 text-ile-small font-semibold ${
+                          j.ai_correct ? "border-slate-200 bg-white text-slate-400" : "border-rose-600 bg-rose-600 text-white"
+                        }`}
+                      >
+                        {t("sandboxAiWrong")}
+                      </span>
+                    </div>
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-ile-text text-emerald-950">
+                      <p>
+                        <span className="font-semibold">{t("sandboxTrueAnswer")}</span> {j.truth}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </BlockCard>
+    );
+  }
 
   const nums = numericColumns(dataset);
   const labelCol = dataset.columns.find((c) => !c.numeric) ?? dataset.columns[0]!;
@@ -152,14 +286,7 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
       hint={t("sandboxHint", { n: minJudgments })}
       complete={complete}
     >
-      {block.data.title ? (
-        <div className="font-montserrat text-[18px] font-bold leading-snug text-slate-900">
-          {block.data.title}
-        </div>
-      ) : null}
-      {block.data.subtitle ? (
-        <p className="text-[15px] text-slate-600">{block.data.subtitle}</p>
-      ) : null}
+      {heading}
 
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("sandboxDatasets")}>
         {datasets.map((d) => (
@@ -168,7 +295,7 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
             type="button"
             onClick={() => setDatasetId(d.id)}
             aria-pressed={d.id === dataset.id}
-            className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+            className={`rounded-full border px-3 py-1.5 text-ile-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
               d.id === dataset.id
                 ? "border-indigo-600 bg-indigo-600 text-white"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-indigo-50"
@@ -179,7 +306,7 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
         ))}
       </div>
 
-      {dataset.info ? <p className="text-sm text-slate-600">{dataset.info}</p> : null}
+      {dataset.info ? <p className="text-ile-text text-slate-600">{dataset.info}</p> : null}
 
       <div className="flex flex-wrap gap-2">
         {(["chart", "table"] as const).map((v) => (
@@ -188,7 +315,7 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
             type="button"
             onClick={() => setView(v)}
             aria-pressed={view === v}
-            className={`rounded-lg border px-3 py-1.5 text-sm font-semibold ${
+            className={`rounded-lg border px-3 py-1.5 text-ile-small font-semibold ${
               view === v
                 ? "border-indigo-600 bg-indigo-50 text-indigo-800"
                 : "border-slate-200 bg-white text-slate-600"
@@ -208,7 +335,7 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
                 type="button"
                 onClick={() => setMetricId(col.id)}
                 aria-pressed={metricId === col.id}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                className={`rounded-full border px-3 py-1 text-ile-small font-semibold ${
                   metricId === col.id
                     ? "border-amber-500 bg-amber-50 text-amber-900"
                     : "border-slate-200 bg-white text-slate-600"
@@ -223,52 +350,29 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
           </div>
         </div>
       ) : (
-        <div className="max-h-64 overflow-auto rounded-xl border border-slate-200">
-          <table className="min-w-full text-start text-sm">
-            <thead className="sticky top-0 bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                {dataset.columns.map((c) => (
-                  <th key={c.id} className="px-3 py-2 font-semibold">
-                    {c.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {dataset.rows.map((row, i) => (
-                <tr key={i} className="border-t border-slate-100">
-                  {dataset.columns.map((c) => (
-                    <td key={c.id} className="px-3 py-1.5 text-slate-800">
-                      {String(row[c.id] ?? "")}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable dataset={dataset} capped />
       )}
 
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={copyCsv}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-ile-small font-semibold text-slate-700 hover:bg-slate-50"
         >
           {t("sandboxCopyCsv")}
         </button>
         <button
           type="button"
           onClick={downloadCsv}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-ile-small font-semibold text-slate-700 hover:bg-slate-50"
         >
           {t("sandboxDownloadCsv")}
         </button>
-        {copyMsg ? <span className="self-center text-xs text-slate-500">{copyMsg}</span> : null}
+        {copyMsg ? <span className="self-center text-ile-small text-slate-500">{copyMsg}</span> : null}
       </div>
 
       <div className="space-y-3">
-        <div className="text-sm font-semibold text-slate-800">
+        <div className="text-ile-text font-semibold text-slate-800">
           {t("sandboxJudged", { n: judgedIds.size, total })}
         </div>
         {dataset.judgments.map((j) => {
@@ -278,8 +382,8 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
               key={j.id}
               className="rounded-xl border border-slate-200 bg-white px-3.5 py-3 space-y-2"
             >
-              <p className="text-sm font-semibold text-slate-900">{j.question}</p>
-              <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
+              <p className="text-ile-text font-semibold text-slate-900">{j.question}</p>
+              <p className="rounded-lg bg-slate-50 px-3 py-2 text-ile-text text-slate-700">
                 <span className="font-semibold text-slate-500">{t("sandboxAiSays")} </span>
                 {j.ai_claim}
               </p>
@@ -288,21 +392,21 @@ export default function DataSandboxBlock({ block }: { block: SandboxBlock }) {
                   <button
                     type="button"
                     onClick={() => judge(j.id, true)}
-                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-ile-small font-semibold text-white hover:bg-emerald-700"
                   >
                     {t("sandboxAiRight")}
                   </button>
                   <button
                     type="button"
                     onClick={() => judge(j.id, false)}
-                    className="rounded-lg bg-rose-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-rose-700"
+                    className="rounded-lg bg-rose-600 px-3 py-1.5 text-ile-small font-semibold text-white hover:bg-rose-700"
                   >
                     {t("sandboxAiWrong")}
                   </button>
                 </div>
               ) : (
                 <div
-                  className={`rounded-lg border px-3 py-2 text-sm ${
+                  className={`rounded-lg border px-3 py-2 text-ile-text ${
                     judgmentIsCorrect(j, pick.saidAiCorrect)
                       ? "border-emerald-200 bg-emerald-50 text-emerald-950"
                       : "border-amber-200 bg-amber-50 text-amber-950"

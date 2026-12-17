@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/SteppedTimelineBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/SteppedTimelineBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import { useLessonLanguage, useLessonText } from "@/vendor/inara-player/componen
 import { lessonContentDirection } from "@/vendor/inara-player/lib/lesson-language";
 import { BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
 import { EXPLORE_POINTS } from "@/vendor/inara-player/lib/ile/scoring";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 
 export default function SteppedTimelineBlock({
   block,
@@ -22,6 +23,8 @@ export default function SteppedTimelineBlock({
   const t = useLessonText();
   const isRtl = lessonContentDirection(useLessonLanguage()) === "rtl";
   const { markBlockComplete, isBlockComplete } = useLessonProgress();
+  // Printed, every step's panel is laid out in order under the track, with no step "current".
+  const printMode = useLessonPrintMode();
   const steps = block.data.steps;
   const complete = isBlockComplete(block.id);
   const [active, setActive] = useState(0);
@@ -58,6 +61,11 @@ export default function SteppedTimelineBlock({
   const n = steps.length;
   // The track runs between the first and last circle centres; the fill covers what is reached.
   const edge = `${50 / n}%`;
+  // Each step's name shows once. A how-to guide (steps with screenshots) names it as the title in the step
+  // box; under the numbers too it would repeat and crowd a long row of steps. Other timelines name their steps
+  // under the numbers, where they read as a map of the whole process, and drop the box title on wider
+  // screens. Phones hide the names under the numbers, so there the box title stays.
+  const isGuide = steps.some((s) => (s.images?.length ?? 0) > 0);
   const fill = n > 1 ? (reached / (n - 1)) * 100 : 100;
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
   const NextIcon = isRtl ? ArrowLeft : ArrowRight;
@@ -82,7 +90,7 @@ export default function SteppedTimelineBlock({
           />
         </div>
         {steps.map((s, i) => {
-          const state = i === active ? "current" : isSeen(i) ? "visited" : "todo";
+          const state = i === active && !printMode ? "current" : isSeen(i) ? "visited" : "todo";
           return (
             <button
               key={s.id}
@@ -94,7 +102,7 @@ export default function SteppedTimelineBlock({
               className="group relative z-10 flex flex-col items-center gap-2 px-1 text-center"
             >
               <span
-                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold transition-colors ${
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-ile-small font-bold transition-colors ${
                   state === "current"
                     ? "bg-indigo-600 text-white ring-4 ring-indigo-100"
                     : state === "visited"
@@ -104,25 +112,33 @@ export default function SteppedTimelineBlock({
               >
                 {i + 1}
               </span>
-              <span
-                className={`hidden text-xs font-semibold leading-snug sm:block ${
-                  state === "current" ? "text-indigo-700" : state === "visited" ? "text-slate-700" : "text-slate-400"
-                }`}
-              >
-                {s.label}
-              </span>
+              {isGuide ? null : (
+                <span
+                  className={`hidden text-ile-small font-semibold leading-snug sm:block ${
+                    state === "current" ? "text-indigo-700" : state === "visited" ? "text-slate-700" : "text-slate-400"
+                  }`}
+                >
+                  {s.label}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
       </div>
 
-      {step ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-5">
-          <div className="text-xs font-bold uppercase tracking-[0.1em] text-indigo-600 rtl:tracking-normal">
+      {(printMode ? steps.map((s, i) => [s, i] as const) : step ? [[step, active] as const] : []).map(([step, active]) => (
+        <div key={step.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-5">
+          <div className="text-ile-small font-bold uppercase tracking-[0.1em] text-indigo-600 rtl:tracking-normal">
             {t("timelineStepOf", { n: active + 1, total: n })}
           </div>
-          <div className="font-montserrat text-[16px] font-bold leading-snug text-slate-900">{step.label}</div>
+          <div
+            className={`font-heading text-ile-text font-bold leading-snug text-slate-900 ${
+              isGuide || printMode ? "" : "sm:hidden"
+            }`}
+          >
+            {step.label}
+          </div>
           {/* The screenshot comes first, under the step title, so the instructions read against it. */}
           {step.images?.length ? (
             <div className="mb-1 flex flex-col gap-3">
@@ -147,21 +163,22 @@ export default function SteppedTimelineBlock({
                     />
                   </a>
                   {image.caption ? (
-                    <figcaption className="mt-2 text-center text-sm text-slate-500">{image.caption}</figcaption>
+                    <figcaption className="mt-2 text-center text-ile-small text-slate-500">{image.caption}</figcaption>
                   ) : null}
                 </figure>
               ))}
             </div>
           ) : null}
-          <div className="[&_.md-paragraph:last-child]:!mb-0 [&_.md-paragraph]:!text-[14px] [&_.md-paragraph]:!leading-[1.65] [&_li]:!text-[14px] [&_li]:!leading-[1.6] [&_ol]:!space-y-1 [&_ul]:!space-y-1">
+          <div className="[&_.md-paragraph:last-child]:!mb-0 [&_ol]:!space-y-1 [&_ul]:!space-y-1">
             <Markdown content={step.body} variant="lesson" />
           </div>
+          {printMode ? null : (
           <div className="flex items-center justify-between gap-3 pt-1">
             <button
               type="button"
               onClick={() => go(active - 1)}
               disabled={active === 0}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-white hover:text-slate-900 disabled:invisible"
+              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-ile-small font-semibold text-slate-600 transition-colors hover:bg-white hover:text-slate-900 disabled:invisible"
             >
               <BackIcon className="h-4 w-4" aria-hidden /> {t("back")}
             </button>
@@ -169,14 +186,15 @@ export default function SteppedTimelineBlock({
               <button
                 type="button"
                 onClick={() => go(active + 1)}
-                className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700"
+                className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-ile-small font-semibold text-white transition-colors hover:bg-indigo-700"
               >
                 {t("timelineNext")} <NextIcon className="h-4 w-4" aria-hidden />
               </button>
             ) : null}
           </div>
+          )}
         </div>
-      ) : null}
+      ))}
     </BlockCard>
   );
 }

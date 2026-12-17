@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/ContextWindowSliderBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/ContextWindowSliderBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useState } from "react";
@@ -37,16 +37,17 @@ export default function ContextWindowSliderBlock({ block }: { block: ContextWind
       kind="context_window_slider"
       points={t("ptsTotal", { points: EXPLORE_POINTS })}
       hint={t("contextWindowHint")}
+      keepHint
       complete={complete}
     >
       {title ? (
-        <div className="font-montserrat text-[18px] font-bold leading-snug text-slate-900">
+        <div className="font-heading text-ile-text font-bold text-slate-900">
           {title}
         </div>
       ) : null}
 
       <label className="flex flex-col gap-2">
-        <span className="text-sm font-semibold text-slate-700">
+        <span className="text-ile-small font-semibold text-slate-700">
           {t("contextWindowLabel", { n: windowSize })}
         </span>
         <input
@@ -71,7 +72,7 @@ export default function ContextWindowSliderBlock({ block }: { block: ContextWind
           return (
             <li
               key={msg.id}
-              className={`rounded-xl px-3.5 py-2.5 text-[15px] leading-snug transition-[opacity,filter,box-shadow] ${
+              className={`rounded-xl px-3.5 py-2.5 text-ile-text transition-[opacity,filter,box-shadow] ${
                 isYou
                   ? "ms-8 bg-indigo-600 text-white"
                   : "me-8 border border-slate-200 bg-white text-slate-800"
@@ -81,7 +82,7 @@ export default function ContextWindowSliderBlock({ block }: { block: ContextWind
               aria-hidden={!inWindow}
             >
               <span
-                className={`mb-0.5 block text-[11px] font-bold uppercase tracking-wide ${
+                className={`mb-0.5 block text-ile-small font-bold uppercase tracking-wide ${
                   isYou ? "text-indigo-100" : "text-slate-400"
                 }`}
               >
@@ -94,7 +95,7 @@ export default function ContextWindowSliderBlock({ block }: { block: ContextWind
       </ol>
 
       <div
-        className={`rounded-xl border px-4 py-3 text-[15px] leading-snug ${
+        className={`rounded-xl border px-4 py-3 text-ile-text ${
           forgot
             ? "border-amber-200 bg-amber-50 text-amber-950"
             : "border-emerald-200 bg-emerald-50 text-emerald-950"

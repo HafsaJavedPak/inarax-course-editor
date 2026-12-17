@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/scoring.ts @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/scoring.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**
@@ -10,15 +10,17 @@
  * `correct` flag). Only `attempts` (the first-try multiplier) is client-asserted,
  * so a learner who answered correctly could at most claim full instead of the
  * retry-reduced amount — they cannot earn points without submitting the right
- * answer. See the "Interactive lesson points (ILE)" section of
+ * answer. `hintsUsed` is client-asserted the same way, with the same bound: claiming fewer
+ * hints can at most restore the full amount. See the "Interactive lesson points (ILE)" section of
  * `docs/lesson-ui-data-contract.md`.
  */
 
 import { isMultiSelectMcq, mcqCorrectIndices, type LessonBlock, type LessonSection } from "@/vendor/inara-player/lib/lesson-content/schema";
+import { hintCount, hintedPoints } from "@/vendor/inara-player/lib/ile/hints";
 
 /** Policy knobs. Change here only. */
 export const LESSON_OPEN_BONUS = 5; // once per lesson, on first open
-export const RETRY_FACTOR = 0.5; // graded block, correct after the first attempt
+export const RETRY_FACTOR = 0.5; // graded block, correct on the second attempt; later attempts earn 0
 export const EXPLORE_POINTS = 5; // completing an explore / no-right-answer block
 
 /** Graded blocks have a right answer and earn a first-try bonus. */
@@ -80,6 +82,8 @@ export type BlockResult = {
   correct?: boolean;
   /** Attempts taken; 1 = first try. Client-asserted (first-try multiplier only). */
   attempts?: number;
+  /** Hints used (lib/ile/hints.ts). Client-asserted like `attempts`, capped at the block's hint count. */
+  hintsUsed?: number;
   /** The learner's submitted answer, validated server-side. Shape per block type:
    *  mcq {selectedIndex}, sequencing {order}, categorization {placements}, fill_blank {selections},
    *  color_sort {picks}. */
@@ -133,6 +137,7 @@ export function blockMaxPoints(block: LessonBlock): number {
     case "filter_compare":
     case "meaning_map":
     case "tile_reveal":
+    case "python_repl":
       return 0; // optional, like tabs: never gates, so never scores
     case "rich_text":
     case "image":
@@ -145,6 +150,29 @@ export function blockMaxPoints(block: LessonBlock): number {
 }
 
 /**
+ * What a graded block is worth before it is answered, after the hints used so far. Shown on the
+ * block's points badge, and the base the retry rule then applies to.
+ */
+export function blockHintedMaxPoints(block: LessonBlock, hintsUsed: number | undefined): number {
+  return hintedPoints(blockMaxPoints(block), hintsUsed, hintCount(block));
+}
+
+/**
+ * Points for a graded block answered correctly on attempt `attempts`: full on the first try,
+ * `RETRY_FACTOR` of it on the second, nothing after that. Only one retry is credited because
+ * a learner who clicks through every wrong option of a 4-option MCQ would otherwise be
+ * guaranteed half marks by elimination. Hints come off first: one hint of two on a 10-point
+ * question leaves 5, and a right answer on the second try then earns 2.
+ */
+function gradedPoints(block: LessonBlock, attempts: number | undefined, hintsUsed: number | undefined): number {
+  const max = blockHintedMaxPoints(block, hintsUsed);
+  const n = attempts ?? 1;
+  if (n <= 1) return max;
+  if (n === 2) return Math.floor(max * RETRY_FACTOR);
+  return 0;
+}
+
+/**
  * CLIENT-DISPLAY ONLY: points to show in-block, trusting the caller's `correct`.
  * The server does NOT use this for crediting (see `sectionEarnedPoints`).
  */
@@ -152,13 +180,23 @@ export function blockEarnedPoints(block: LessonBlock, result: BlockResult): numb
   if (EXPLORE_TYPES.has(block.type)) {
     return blockMaxPoints(block); // completion is the only requirement
   }
+  if (block.type === "color_sort") return colorSortPoints(block, result.answer);
   if (GRADED_TYPES.has(block.type)) {
     if (!result.correct) return 0;
-    const max = blockMaxPoints(block);
-    const firstTry = (result.attempts ?? 1) <= 1;
-    return firstTry ? max : Math.floor(max * RETRY_FACTOR);
+    return gradedPoints(block, result.attempts, result.hintsUsed);
   }
   return 0; // content blocks
+}
+
+/**
+ * A colour sort is answered once and credited per item: `points_per_item` for each item put in
+ * its right category. It used to be all-or-nothing, with "Try again" on the wrong ones until
+ * everything was right, which made learners re-enter answers just to be allowed on.
+ */
+export function colorSortPoints(block: Extract<LessonBlock, { type: "color_sort" }>, answer: unknown): number {
+  const picks = (answer as { picks?: Record<string, unknown> })?.picks;
+  if (!picks || typeof picks !== "object") return 0;
+  return block.data.items.filter((item) => picks[item.id] === item.category_id).length * block.data.points_per_item;
 }
 
 /** Did the learner's submitted answer match the block's canonical answer key? */
@@ -206,6 +244,35 @@ export function isBlockAnswerCorrect(block: LessonBlock, answer: unknown): boole
   }
 }
 
+/** Has a right answer (and a first-try bonus): the activities a "first try correct" figure is about. */
+export function isGradedBlockType(type: string): boolean {
+  return GRADED_TYPES.has(type as LessonBlock["type"]);
+}
+
+/** How a learner did on one graded activity, as kept in user_lesson_points.block_results. */
+export type StoredBlockResult = { correct: boolean; attempts: number | null; hintsUsed: number };
+
+/**
+ * How the learner did on each graded activity of a completed section, keyed by block id, for
+ * user_lesson_points.block_results. `correct` is recomputed from the answer like the points
+ * are; attempts and hints are client-asserted, as for points. Activities with no right answer
+ * are left out: there is nothing to have got right.
+ */
+export function sectionBlockResults(section: LessonSection, results: BlockResult[]): Record<string, StoredBlockResult> {
+  const byId = new Map(results.map((r) => [r.blockId, r]));
+  const stored: Record<string, StoredBlockResult> = {};
+  for (const block of section.blocks) {
+    const result = byId.get(block.id);
+    if (!result || !GRADED_TYPES.has(block.type)) continue;
+    stored[block.id] = {
+      correct: isBlockAnswerCorrect(block, result.answer),
+      attempts: result.attempts ?? null,
+      hintsUsed: Math.min(result.hintsUsed ?? 0, hintCount(block)),
+    };
+  }
+  return stored;
+}
+
 /**
  * SERVER-AUTHORITATIVE points for a completed section. Correctness is recomputed
  * from each block's submitted `answer` against the canonical content (the client
@@ -225,11 +292,13 @@ export function sectionEarnedPoints(
       total += blockMaxPoints(block);
       continue;
     }
+    if (block.type === "color_sort") {
+      total += colorSortPoints(block, result.answer);
+      continue;
+    }
     if (GRADED_TYPES.has(block.type)) {
       if (!isBlockAnswerCorrect(block, result.answer)) continue;
-      const max = blockMaxPoints(block);
-      const firstTry = (result.attempts ?? 1) <= 1;
-      total += firstTry ? max : Math.floor(max * RETRY_FACTOR);
+      total += gradedPoints(block, result.attempts, result.hintsUsed);
     }
   }
   return total;

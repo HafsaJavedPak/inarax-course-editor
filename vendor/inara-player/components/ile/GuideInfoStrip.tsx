@@ -1,4 +1,4 @@
-// Copied from inara-next components/ile/GuideInfoStrip.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/GuideInfoStrip.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { BookOpen, Camera, Clock, Info } from "lucide-react";
@@ -34,7 +34,7 @@ export default function GuideInfoStrip({ items }: { items: string[] }) {
         return (
           <span
             key={i}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[13px] leading-tight text-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-ile-small leading-tight text-slate-800"
           >
             <Icon className="h-3.5 w-3.5 shrink-0 text-indigo-600" aria-hidden />
             {label ? <span className="font-semibold text-slate-500">{label}:</span> : null}

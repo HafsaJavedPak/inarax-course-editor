@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/Markdown.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/Markdown.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import ReactMarkdown, { Components } from "react-markdown";
@@ -47,7 +47,7 @@ import GuideInfoStrip from "@/vendor/inara-player/components/ile/GuideInfoStrip"
 import ListenBox from "@/vendor/inara-player/components/ile/ListenBox";
 import { COLOR_HEX, isBlockColor } from "@/vendor/inara-player/lib/ile/palette";
 import type { IleStringKey } from "@/vendor/inara-player/lib/ile/strings";
-import { Sparkles, Image as ImageIcon, Code2, Info, Lightbulb, StickyNote, AlertTriangle, ThumbsUp, MessageCircleQuestion, Hammer, BookmarkCheck, ArrowUpRight } from "lucide-react";
+import { Sparkles, Image as ImageIcon, Code2, Info, Lightbulb, StickyNote, AlertTriangle, ThumbsUp, MessageCircleQuestion, Hammer, BookmarkCheck, ArrowUpRight, CircleHelp } from "lucide-react";
 
 // ... Mermaid Code ...
 
@@ -274,14 +274,14 @@ import { isTextStyleKind, resolveTone, toneHex } from "@/vendor/inara-player/lib
 import { markdownParagraphAsDiv } from "@/vendor/inara-player/components/markdown-paragraph";
 
 /** Normalize LaTeX delimiters so remark-math can parse: \( ... \) → $ ... $, \[ ... \] → $$ ... $$. Use function form so $1 is never misinterpreted. Match double-escaped first. */
-function normalizeMathDelimiters(text: string): string {
+function normalizeMathDelimiters(text: string, inlineDelimiter: "$" | "$$" = "$"): string {
   return text
     // Block: \\\[ ... \\\] then \[ ... \]
     .replace(/\\\\\[([\s\S]*?)\\\\\]/g, (_, formula) => "$$" + formula + "$$")
     .replace(/\\\[([\s\S]*?)\\\]/g, (_, formula) => "$$" + formula + "$$")
     // Inline: \\( ... \\) then \( ... \)
-    .replace(/\\\\\(([\s\S]*?)\\\\\)/g, (_, formula) => "$" + formula + "$")
-    .replace(/\\\(([\s\S]*?)\\\)/g, (_, formula) => "$" + formula + "$");
+    .replace(/\\\\\(([\s\S]*?)\\\\\)/g, (_, formula) => inlineDelimiter + formula + inlineDelimiter)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_, formula) => inlineDelimiter + formula + inlineDelimiter);
 }
 
 const LESSON_CALLOUTS = {
@@ -291,6 +291,8 @@ const LESSON_CALLOUTS = {
   warning: { label: "calloutWarning", Icon: AlertTriangle, box: "border-amber-200 bg-amber-50", accent: "text-amber-700" },
   // The positive twin of `warning`, for "good for / watch out" pairs.
   good: { label: "calloutGood", Icon: ThumbsUp, box: "border-emerald-200 bg-emerald-50", accent: "text-emerald-700" },
+  // Corrects a common misunderstanding; sky, like the clarification box in prose lessons.
+  clarification: { label: "calloutClarification", Icon: CircleHelp, box: "border-sky-200 bg-sky-50", accent: "text-sky-700" },
 } as const satisfies Record<string, { label: IleStringKey; Icon: unknown; box: string; accent: string }>;
 
 function LessonCallout({
@@ -310,8 +312,8 @@ function LessonCallout({
         <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <span className={`mb-1 block text-xs font-bold uppercase tracking-[0.1em] rtl:tracking-normal ${accent}`}>{title || t(label)}</span>
-        <div className="text-[14px] leading-[1.65] text-slate-800 [&_.md-paragraph]:mb-2 [&_.md-paragraph:last-child]:mb-0 [&_ol]:!mb-2 [&_ol]:!space-y-1 [&_ol]:!ps-5 [&_ol:last-child]:!mb-0 [&_ul]:!mb-2 [&_ul]:!space-y-1 [&_ul]:!ps-5 [&_ul:last-child]:!mb-0">{children}</div>
+        <span className={`mb-1 block text-ile-small font-bold uppercase tracking-[0.1em] rtl:tracking-normal ${accent}`}>{title || t(label)}</span>
+        <div className="text-ile-text text-slate-800 [&_.md-paragraph]:mb-2 [&_.md-paragraph:last-child]:mb-0 [&_ol]:!mb-2 [&_ol]:!space-y-1 [&_ol]:!ps-5 [&_ol:last-child]:!mb-0 [&_ul]:!mb-2 [&_ul]:!space-y-1 [&_ul]:!ps-5 [&_ul:last-child]:!mb-0">{children}</div>
       </div>
     </div>
   );
@@ -330,7 +332,7 @@ const LESSON_CARDS = {
     box: "border-violet-200 bg-gradient-to-br from-violet-50 to-white",
     icon: "bg-violet-600 text-white",
     accent: "text-violet-700",
-    body: "text-[14px] font-medium leading-[1.6] text-slate-800",
+    body: "text-ile-text font-medium text-slate-800",
   },
   project: {
     label: "calloutProject",
@@ -338,7 +340,7 @@ const LESSON_CARDS = {
     box: "border-sky-200 bg-gradient-to-br from-sky-50 to-white",
     icon: "bg-sky-600 text-white",
     accent: "text-sky-700",
-    body: "text-[14px] leading-[1.65] text-slate-800",
+    body: "text-ile-text text-slate-800",
   },
   takeaways: {
     label: "calloutTakeaways",
@@ -347,7 +349,7 @@ const LESSON_CARDS = {
     icon: "bg-emerald-600 text-white",
     accent: "text-emerald-700",
     // Each point gets a check mark instead of a bullet or number.
-    body: "text-[14px] leading-[1.6] text-slate-800 [&_ol]:!m-0 [&_ol]:!list-none [&_ol]:!space-y-3 [&_ol]:!ps-0 [&_ul]:!m-0 [&_ul]:!list-none [&_ul]:!space-y-3 [&_ul]:!ps-0 [&_li]:relative [&_li]:!ps-8 [&_li]:before:absolute [&_li]:before:start-0 [&_li]:before:top-[0.2em] [&_li]:before:flex [&_li]:before:h-5 [&_li]:before:w-5 [&_li]:before:items-center [&_li]:before:justify-center [&_li]:before:rounded-full [&_li]:before:bg-emerald-100 [&_li]:before:text-[12px] [&_li]:before:font-bold [&_li]:before:text-emerald-700 [&_li]:before:content-['✓']",
+    body: "text-ile-text text-slate-800 [&_ol]:!m-0 [&_ol]:!list-none [&_ol]:!space-y-3 [&_ol]:!ps-0 [&_ul]:!m-0 [&_ul]:!list-none [&_ul]:!space-y-3 [&_ul]:!ps-0 [&_li]:relative [&_li]:!ps-8 [&_li]:before:absolute [&_li]:before:start-0 [&_li]:before:top-[0.2em] [&_li]:before:flex [&_li]:before:h-5 [&_li]:before:w-5 [&_li]:before:items-center [&_li]:before:justify-center [&_li]:before:rounded-full [&_li]:before:bg-emerald-100 [&_li]:before:text-[12px] [&_li]:before:font-bold [&_li]:before:text-emerald-700 [&_li]:before:content-['✓']",
   },
 } as const satisfies Record<string, { label: IleStringKey; Icon: unknown; box: string; icon: string; accent: string; body: string }>;
 
@@ -364,10 +366,10 @@ function LessonCard({ kind, title, children }: { kind: keyof typeof LESSON_CARDS
           <Icon className="h-5 w-5" aria-hidden />
         </span>
         <div className="min-w-0">
-          <span className={`block text-xs font-bold uppercase tracking-[0.1em] rtl:tracking-normal ${accent}`}>
+          <span className={`block text-ile-small font-bold uppercase tracking-[0.1em] rtl:tracking-normal ${accent}`}>
             {kind === "project" ? t(label) : title || t(label)}
           </span>
-          {heading ? <span className="font-montserrat block text-[15px] font-bold leading-snug text-slate-900">{heading}</span> : null}
+          {heading ? <span className="font-heading block text-ile-text font-bold leading-snug text-slate-900">{heading}</span> : null}
         </div>
       </div>
       <div className={`[&_.md-paragraph]:mb-2 [&_.md-paragraph:last-child]:mb-0 ${body}`}>{children}</div>
@@ -388,6 +390,7 @@ function lessonCalloutKind(className: string): keyof typeof LESSON_CALLOUTS | nu
   if (className.includes("directive-tip")) return "tip";
   if (className.includes("directive-note")) return "note";
   if (className.includes("directive-info")) return "info";
+  if (className.includes("directive-clarification")) return "clarification";
   return null;
 }
 
@@ -396,16 +399,16 @@ const LESSON_COMPONENTS: Components = {
   // Code and prompt blocks draw their own frame; prose's <pre> styling would wrap a second one.
   pre: ({ children }) => <div className="not-prose">{children}</div>,
   h1: ({ children }) => (
-    <h1 className="font-montserrat !mb-5 !mt-10 !text-[length:clamp(20px,2.3vw,24px)] font-extrabold !leading-[1.15] tracking-tight text-slate-900 first:!mt-0">{children}</h1>
+    <h1 className="font-heading !mb-5 !mt-10 !text-ile-heading font-extrabold !leading-[1.15] tracking-tight text-slate-900 first:!mt-0">{children}</h1>
   ),
   h2: ({ children }) => (
-    <h2 className="font-montserrat !mb-4 !mt-10 !text-[length:clamp(17px,1.8vw,20px)] font-bold !leading-[1.25] tracking-tight text-slate-900 first:!mt-0">{children}</h2>
+    <h2 className="font-heading !mb-4 !mt-10 !text-ile-heading font-bold !leading-[1.25] tracking-tight text-slate-900 first:!mt-0">{children}</h2>
   ),
   h3: ({ children }) => (
-    <h3 className="font-montserrat !mb-3 !mt-8 !text-[length:clamp(15px,1.5vw,17px)] font-bold !leading-[1.3] text-slate-900 first:!mt-0">{children}</h3>
+    <h3 className="font-heading !mb-3 !mt-8 !text-ile-text font-bold !leading-[1.3] text-slate-900 first:!mt-0">{children}</h3>
   ),
   p: ({ children }) => (
-    <div className="md-paragraph mb-4 text-[14px] leading-[1.7] text-slate-700 sm:text-[15px]" role="paragraph">
+    <div className="md-paragraph mb-4 text-ile-text leading-[1.7] text-slate-700" role="paragraph">
       {children}
     </div>
   ),
@@ -415,7 +418,7 @@ const LESSON_COMPONENTS: Components = {
   ul: ({ children }) => <ul className="mb-6 list-disc space-y-2 !ms-0 ps-7 marker:text-slate-400">{children}</ul>,
   ol: ({ children }) => <ol className="mb-6 list-decimal space-y-2 !ms-0 !ps-7 tabular-nums marker:text-slate-400">{children}</ol>,
   li: ({ children }) => (
-    <li className="text-[14px] leading-[1.7] text-slate-700 sm:text-[15px] [&_strong]:font-semibold [&_strong]:text-slate-900">{children}</li>
+    <li className="text-ile-text leading-[1.7] text-slate-700 [&_strong]:font-semibold [&_strong]:text-slate-900">{children}</li>
   ),
   // Tables size their columns to the content. The default look pins the first column to 25%,
   // which squeezed long row labels into narrow stacked lines beside a mostly empty column.
@@ -426,17 +429,27 @@ const LESSON_COMPONENTS: Components = {
   ),
   // A tinted header and alternating row shades, so a reader can follow a row across the table.
   th: ({ children }) => (
-    <th className="whitespace-nowrap border-b border-e border-indigo-500 bg-indigo-600 px-4 py-2.5 text-start text-[12px] font-semibold text-white last:border-e-0 sm:text-[13px]">
+    <th className="whitespace-nowrap border-b border-e border-indigo-500 bg-indigo-600 px-4 py-2.5 text-start text-ile-small font-semibold text-white last:border-e-0">
       {children}
     </th>
   ),
   tr: ({ children }) => <tr className="border-b border-slate-200 last:border-0 even:bg-indigo-50/70">{children}</tr>,
   td: ({ children }) => (
-    <td className="border-e border-slate-200 px-4 py-3 align-top text-[13px] leading-relaxed text-slate-700 last:border-e-0 sm:text-[14px] [&_strong]:font-semibold [&_strong]:text-slate-900">
+    <td className="md-table-cell border-e border-slate-200 px-4 py-3 align-top text-ile-text text-slate-700 last:border-e-0 [&_strong]:font-semibold [&_strong]:text-slate-900">
       {children}
     </td>
   ),
 };
+
+/** A link to a Google Colab notebook. */
+function isColabLink(href: unknown): boolean {
+  if (typeof href !== "string") return false;
+  try {
+    return new URL(href).hostname === "colab.research.google.com";
+  } catch {
+    return false;
+  }
+}
 
 export default function Markdown({
   content,
@@ -454,21 +467,28 @@ export default function Markdown({
   const source =
     variant === "lesson"
       ? content.replace(
-          /^([ \t]*:::(?:info|note|tip|warning|good|reflect|project|takeaways|listen|table-colors))[ \t]+([^\[\]\n]+?)[ \t]*$/gim,
+          /^([ \t]*:::(?:info|note|tip|warning|good|clarification|reflect|project|takeaways|listen|table-colors))[ \t]+([^\[\]\n]+?)[ \t]*$/gim,
           (line, opening: string, title: string) => (title.trim().endsWith(":::") ? line : `${opening}[${title.trim()}]`),
         )
       : content;
   // Lesson (block) text is authored, not generated, so it skips the old generator's cleanup.
   let normalizedContent = normalize ? normalizeMarkdown(source, { legacyCleanup: variant !== "lesson" }) : source;
-  normalizedContent = normalizeMathDelimiters(normalizedContent);
+  // Lesson text is full of money ("from $5,000 to $15,000"), and a lone pair of dollar signs
+  // turned the words between them into an italic formula. So in lessons a formula needs $$ (or
+  // \( \) / \[ \]); a single $ is just a dollar sign.
+  const singleDollarMath = variant !== "lesson";
+  normalizedContent = normalizeMathDelimiters(normalizedContent, singleDollarMath ? "$" : "$$");
   const [mathPlugins, setMathPlugins] = useState<{
     remarkMath?: any;
     rehypeKatex?: any;
   }>({});
 
   const needsMath = useMemo(
-    () => /\\\(|\\\[|\$\$|(^|[^\\])\$[^$\n]/m.test(normalizedContent),
-    [normalizedContent],
+    () =>
+      singleDollarMath
+        ? /\\\(|\\\[|\$\$|(^|[^\\])\$[^$\n]/m.test(normalizedContent)
+        : /\\\(|\\\[|\$\$/.test(normalizedContent),
+    [normalizedContent, singleDollarMath],
   );
 
   useEffect(() => {
@@ -716,6 +736,17 @@ export default function Markdown({
           {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           className="font-semibold text-indigo-600 underline decoration-indigo-300 decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-indigo-700 hover:decoration-indigo-600"
         >
+          {/* A Google Colab notebook link carries the Colab logo, so it reads as "open this in Colab". */}
+          {isColabLink(href) ? (
+            <Image
+              src="/images/brand/colab.png"
+              alt=""
+              width={40}
+              height={40}
+              className="me-1 inline h-[1.25em] w-[1.25em] align-[-0.3em]"
+              aria-hidden
+            />
+          ) : null}
           {children}
           {external ? <ArrowUpRight className="ms-0.5 inline h-[0.85em] w-[0.85em] align-[-0.05em] rtl:-scale-x-100" aria-hidden /> : null}
         </a>
@@ -729,7 +760,7 @@ export default function Markdown({
       <div className="break-words overflow-wrap-anywhere">
         <ReactMarkdown
           remarkPlugins={[
-            ...(mathPlugins.remarkMath ? [mathPlugins.remarkMath] : []),
+            ...(mathPlugins.remarkMath ? [[mathPlugins.remarkMath, { singleDollarTextMath: singleDollarMath }] as [any, object]] : []),
             remarkGfm,
             remarkDirective,
             restoreUnknownTextDirectivesPlugin,

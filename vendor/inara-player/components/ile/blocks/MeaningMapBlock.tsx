@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/MeaningMapBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/MeaningMapBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useMemo, useState } from "react";
@@ -8,6 +8,7 @@ import Markdown from "@/vendor/inara-player/components/Markdown";
 import type { LessonBlock } from "@/vendor/inara-player/lib/lesson-content/schema";
 import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonProgressProvider";
 import { useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 import { BLOCK_BODY_TEXT, BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
 import { furthest, layoutMap, nearestInGroup } from "@/vendor/inara-player/lib/ile/sims/meaning-map";
 
@@ -30,6 +31,7 @@ const GROUP_TONES = [
 
 export default function MeaningMapBlock({ block }: { block: MeaningMap }) {
   const t = useLessonText();
+  const printMode = useLessonPrintMode();
   const { markBlockComplete, isBlockComplete } = useLessonProgress();
   const complete = isBlockComplete(block.id);
   const { prompt, caption, groups, notes } = block.data;
@@ -64,8 +66,9 @@ export default function MeaningMapBlock({ block }: { block: MeaningMap }) {
     setSelected((prev) => [...prev.filter((x) => x !== id), id]);
   };
   // Words start neutral and take their group's colour once a selected word reveals them
-  // (itself and its neighbours), so the groups emerge as the learner explores.
-  const revealed = new Set<string>();
+  // (itself and its neighbours), so the groups emerge as the learner explores. Printed, the
+  // map is fully explored: every word coloured and every group named.
+  const revealed = new Set<string>(printMode ? words.map((w) => w.id) : []);
   for (const id of selected) {
     const word = words.find((w) => w.id === id);
     if (!word) continue;
@@ -82,7 +85,7 @@ export default function MeaningMapBlock({ block }: { block: MeaningMap }) {
           <Markdown content={prompt} variant="lesson" />
         </div>
       ) : null}
-      <figure className="!m-0 flex flex-col gap-2">
+      <figure className="!mx-0 !mb-0 flex flex-col gap-2">
         <div
           className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/60 sm:aspect-[16/10]"
           style={{ backgroundImage: "radial-gradient(rgba(99,102,241,0.16) 1px, transparent 1px)", backgroundSize: "20px 20px" }}
@@ -113,7 +116,7 @@ export default function MeaningMapBlock({ block }: { block: MeaningMap }) {
             revealedGroups.has(g.id) ? (
               <span
                 key={g.id}
-                className={`ile-fade-in absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.12em] rtl:tracking-normal ${tone.get(g.id)?.label}`}
+                className={`ile-fade-in absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-ile-small font-bold uppercase tracking-[0.12em] rtl:tracking-normal ${tone.get(g.id)?.label}`}
                 style={{ left: `${g.x}%`, top: `${g.y}%` }}
               >
                 {g.label}
@@ -131,7 +134,7 @@ export default function MeaningMapBlock({ block }: { block: MeaningMap }) {
                 type="button"
                 onClick={() => tap(w.id)}
                 aria-pressed={isActive}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-2 py-0.5 text-[12px] font-semibold shadow-sm sm:px-2.5 sm:py-1 sm:text-[13px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-2 py-0.5 text-ile-small font-semibold shadow-sm sm:px-2.5 sm:py-1 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                   isActive
                     ? `${g.on} scale-110`
                     : revealed.has(w.id)
@@ -145,17 +148,40 @@ export default function MeaningMapBlock({ block }: { block: MeaningMap }) {
             );
           })}
         </div>
-        {caption ? <figcaption className="text-center text-sm text-slate-500">{caption}</figcaption> : null}
+        {caption ? <figcaption className="text-center text-ile-small text-slate-500">{caption}</figcaption> : null}
       </figure>
-      <p className="!m-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[14px] leading-relaxed text-slate-700" aria-live="polite">
-        {active && far
-          ? `${t("mapNear", {
-              word: active.label,
-              near: near.map((w) => `"${w.label}"`).join(", "),
-              far: far.label,
-            })}${note ? ` ${note}` : ""}`
-          : t("mapIdle")}
-      </p>
+      {printMode ? (
+        // Printed: no "tap a word" prompt; each word the author wrote a note for gets the
+        // explanation tapping it would show. The coloured, named groups already show the rest.
+        notes?.length ? (
+          <div className="flex flex-col gap-2.5">
+            {words.map((w) => {
+              const text = notes.find((n) => n.word_id === w.id)?.text;
+              const wordFar = furthest(words, w);
+              if (!text || !wordFar) return null;
+              return (
+                <p key={w.id} className="!m-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-ile-text text-slate-700">
+                  {`${t("mapNear", {
+                    word: w.label,
+                    near: nearestInGroup(words, w).map((n) => `"${n.label}"`).join(", "),
+                    far: wordFar.label,
+                  })} ${text}`}
+                </p>
+              );
+            })}
+          </div>
+        ) : null
+      ) : (
+        <p className="!m-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-ile-text text-slate-700" aria-live="polite">
+          {active && far
+            ? `${t("mapNear", {
+                word: active.label,
+                near: near.map((w) => `"${w.label}"`).join(", "),
+                far: far.label,
+              })}${note ? ` ${note}` : ""}`
+            : t("mapIdle")}
+        </p>
+      )}
     </BlockCard>
   );
 }

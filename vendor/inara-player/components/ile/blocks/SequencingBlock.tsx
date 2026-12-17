@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/SequencingBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/SequencingBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useState } from "react";
@@ -22,20 +22,24 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, GripVertical } from "lucide-react";
+import { Check, GripVertical, Lock } from "lucide-react";
 import type { LessonBlock } from "@/vendor/inara-player/lib/lesson-content/schema";
 import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonProgressProvider";
-import { blockEarnedPoints } from "@/vendor/inara-player/lib/ile/scoring";
-import { BlockButton, BlockCard, BlockFeedback } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
+import { blockEarnedPoints, blockHintedMaxPoints } from "@/vendor/inara-player/lib/ile/scoring";
+import { MAX_TRIES, wasAnswerRevealed } from "@/vendor/inara-player/lib/ile/tries";
+import { sequencingHints, withLockedSteps } from "@/vendor/inara-player/lib/ile/hints";
+import { BlockButton, BlockCard, BlockFeedback, HelpButton, HelpNotes } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
+import { useBlockHints } from "@/vendor/inara-player/components/ile/useBlockHints";
 import { useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
 
-type RowState = "idle" | "right" | "wrong" | "solved";
+type RowState = "idle" | "right" | "wrong" | "solved" | "locked";
 
 const ROW_STYLE: Record<RowState, { row: string; badge: string }> = {
   idle: { row: "border-slate-200 bg-white text-slate-800 hover:border-indigo-300", badge: "bg-slate-100 text-slate-600" },
   right: { row: "border-emerald-500 bg-emerald-50 text-emerald-900", badge: "bg-emerald-600 text-white" },
   wrong: { row: "border-amber-400 bg-amber-50 text-amber-900", badge: "bg-amber-500 text-white" },
   solved: { row: "border-emerald-500 bg-emerald-50 text-emerald-900", badge: "bg-emerald-600 text-white" },
+  locked: { row: "border-emerald-300 bg-emerald-50 text-emerald-900", badge: "bg-emerald-100 text-emerald-700" },
 };
 
 function SortableItem({
@@ -61,13 +65,17 @@ function SortableItem({
       style={style}
       {...attributes}
       {...listeners}
-      className={`flex min-h-11 touch-manipulation select-none items-center gap-3 rounded-xl border-[1.5px] px-3 py-2.5 text-[14px] [-webkit-touch-callout:none] leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${row} ${
+      className={`flex min-h-11 touch-manipulation select-none items-center gap-3 rounded-xl border-[1.5px] px-3 py-2.5 text-ile-text [-webkit-touch-callout:none] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${row} ${
         disabled ? "cursor-default" : "cursor-grab active:cursor-grabbing"
       } ${isDragging ? "relative z-10 border-indigo-400 bg-white shadow-lg ring-2 ring-indigo-100" : ""}`}
     >
       {state === "right" || state === "solved" ? (
         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${badge}`}>
           <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
+        </span>
+      ) : state === "locked" ? (
+        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${badge}`}>
+          <Lock className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
         </span>
       ) : null}
       <span className="flex-1">{label}</span>
@@ -127,7 +135,12 @@ export default function SequencingBlock({
    * stops the learner from nudging one row at a time and reading the marks as a live oracle.
    */
   const [inPlace, setInPlace] = useState<ReadonlySet<string> | null>(null);
-  const [hadWrong, setHadWrong] = useState(false);
+  const [wrongTries, setWrongTries] = useState(0);
+  const [hintsUsed, takeHint] = useBlockHints(block.id, sequencingHints(block, 0).total);
+  const hints = sequencingHints(block, hintsUsed);
+  /** The learner's order with every step a hint locked sitting at its right place. */
+  const current = withLockedSteps(order, block.data.correct_order, hints.locked);
+  const lockedIds = new Set(hints.locked.map((p) => block.data.correct_order[p]));
 
   // Mouse drags from anywhere on the row. Touch needs a short press-and-hold, so a finger
   // swiping over the list still scrolls the page.
@@ -141,17 +154,28 @@ export default function SequencingBlock({
 
   // On revisit a completed block shows the correct order, locked — never the shuffle.
   const complete = isBlockComplete(block.id);
-  const displayOrder = complete ? block.data.correct_order : order;
+  const displayOrder = complete ? block.data.correct_order : current;
 
-  const resolvedAttempts = getBlockResult(block.id)?.attempts ?? (hadWrong ? 2 : 1);
+  const stored = getBlockResult(block.id);
+  /** Two wrong checks showed the answer: done, for no points. */
+  const revealed = complete && wasAnswerRevealed(block, stored);
+  const resolvedAttempts = stored?.attempts ?? (wrongTries + 1);
+  const resolvedHints = getBlockResult(block.id)?.hintsUsed ?? hintsUsed;
   // See McqBlock: on a solved replay the stored result is absent, so a points figure would
   // overstate what was actually earned.
-  const pointsUnknown = answerKeyMode && getBlockResult(block.id) == null;
+  // Also when the result never came back (another device, a reload before the checkpoint): the
+  // block is known done but not how, and a revealed one earned nothing.
+  const pointsUnknown = (answerKeyMode || complete) && stored == null;
   const earnedPoints = blockEarnedPoints(block, {
     blockId: block.id,
-    correct: true,
+    correct: !revealed,
     attempts: resolvedAttempts,
+    hintsUsed: resolvedHints,
   });
+  const worth = blockHintedMaxPoints(block, hintsUsed);
+  const hintNotes = hints.steps.map((pos, i) =>
+    t(i === 0 && pos === 0 ? "hintLockedFirst" : pos === block.data.correct_order.length - 1 ? "hintLockedLast" : "hintLockedMore"),
+  );
 
   // Deliberately not an effect keyed on `order`. That version re-evaluated on every
   // drag while a wrong attempt was still on screen, so the block completed itself
@@ -159,43 +183,79 @@ export default function SequencingBlock({
   // pressing t("checkOrder") again.
   const checkOrder = () => {
     const isCorrect =
-      order.length === block.data.correct_order.length &&
-      order.every((id, idx) => id === block.data.correct_order[idx]);
+      current.length === block.data.correct_order.length &&
+      current.every((id, idx) => id === block.data.correct_order[idx]);
 
     if (!isCorrect) {
-      setHadWrong(true);
+      const tries = wrongTries + 1;
+      setWrongTries(tries);
       setResult("wrong");
-      setInPlace(new Set(stepsInPlace(order, block.data.correct_order)));
+      setInPlace(new Set(stepsInPlace(current, block.data.correct_order)));
+      if (tries >= MAX_TRIES && !isBlockComplete(block.id)) {
+        // Out of tries: show the answer and let the learner move on. The wrong order is what is
+        // stored, so the server credits nothing.
+        markBlockComplete(block.id, { correct: false, attempts: tries, hintsUsed, answer: { order: current } });
+      }
       return;
     }
     setResult("correct");
     if (!isBlockComplete(block.id)) {
-      markBlockComplete(block.id, { correct: true, attempts: hadWrong ? 2 : 1, answer: { order } });
+      markBlockComplete(block.id, { correct: true, attempts: wrongTries + 1, hintsUsed, answer: { order: current } });
     }
+  };
+
+  const hint = () => {
+    takeHint();
+    // The marks described the order before the hint moved a step into place.
+    setResult(null);
+    setInPlace(null);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
+    if (!over || active.id === over.id || lockedIds.has(String(active.id))) return;
     // The marks described the arrangement they just changed, so they no longer hold.
     setResult(null);
     setInPlace(null);
-    setOrder((prev) => {
-      const oldIndex = prev.indexOf(String(active.id));
-      const newIndex = prev.indexOf(String(over.id));
-      return arrayMove(prev, oldIndex, newIndex);
-    });
+    // Moved within the order as shown (locked steps in place), then put back around them, so a
+    // drag across a locked step never shifts it.
+    const moved = arrayMove(current, current.indexOf(String(active.id)), current.indexOf(String(over.id)));
+    setOrder(withLockedSteps(moved, block.data.correct_order, hints.locked));
   };
 
   return (
     <BlockCard
       kind="sequencing"
-      points={t("ptsTotal", { points: block.data.points })}
+      help={
+        <HelpButton
+          used={hints.used}
+          total={hints.total}
+          cost={worth - blockHintedMaxPoints(block, hintsUsed + 1)}
+          next={
+            hints.next === undefined
+              ? ""
+              : t(
+                  hints.next === 0
+                    ? "hintNextLockFirst"
+                    : hints.next === block.data.correct_order.length - 1
+                      ? "hintNextLockLast"
+                      : "hintNextLockMore",
+                )
+          }
+          onHelp={hint}
+        />
+      }
+      points={
+        hintsUsed > 0
+          ? t("ptsNowOf", { now: worth, max: block.data.points })
+          : t("ptsTotal", { points: block.data.points })
+      }
+      hint={t("sequencingHint")}
       complete={isBlockComplete(block.id)}
       doneLabel={
         pointsUnknown
           ? t("completed")
-          : resolvedAttempts > 1
+          : earnedPoints < block.data.points
             ? t("pointsOf", { earned: earnedPoints, max: block.data.points })
             : t("points", { earned: earnedPoints })
       }
@@ -212,19 +272,22 @@ export default function SequencingBlock({
                 state={
                   complete
                     ? "solved"
-                    : inPlace === null
+                    : lockedIds.has(id)
+                      ? "locked"
+                      : inPlace === null
                       ? "idle"
                       : inPlace.has(id)
                         ? "right"
                         : "wrong"
                 }
-                disabled={complete}
+                disabled={complete || lockedIds.has(id)}
               />
             ))}
           </div>
         </SortableContext>
       </DndContext>
 
+      {!complete ? <HelpNotes notes={hintNotes} /> : null}
       {!complete ? <BlockButton onClick={checkOrder}>{t("checkOrder")}</BlockButton> : null}
       {result === "wrong" && !complete ? (
         <BlockFeedback tone="warn">
@@ -234,8 +297,10 @@ export default function SequencingBlock({
                 total: block.data.correct_order.length,
               })
             : t("sequencingWrong")}
+          {wrongTries === MAX_TRIES - 1 ? ` ${t("oneTryLeft")}` : null}
         </BlockFeedback>
       ) : null}
+      {revealed ? <BlockFeedback tone="warn">{t("answerRevealed")}</BlockFeedback> : null}
     </BlockCard>
   );
 }

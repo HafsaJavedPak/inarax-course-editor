@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/VerticalRoadmapBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/VerticalRoadmapBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
@@ -100,7 +100,7 @@ export default function VerticalRoadmapBlock({
               {breaks.has(i) && era ? (
                 <div className="relative pb-3 ps-8">
                   <span className={`absolute bottom-0 start-[11px] w-0.5 ${style.line} ${i === 0 ? "top-3" : "top-0"}`} aria-hidden />
-                  <span className={`relative inline-block rounded-full border px-3 py-0.5 text-xs font-semibold ${style.pill}`}>
+                  <span className={`relative inline-block rounded-full border px-3 py-0.5 text-ile-small font-semibold ${style.pill}`}>
                     {era.name}
                   </span>
                 </div>
@@ -121,7 +121,7 @@ export default function VerticalRoadmapBlock({
                     isSeen ? "opacity-100" : "opacity-50"
                   }`}
                 >
-                  <div className="font-montserrat text-[14px] font-bold leading-snug text-slate-900">{event.date}</div>
+                  <div className="font-heading text-ile-text font-bold text-slate-900">{event.date}</div>
                   <div className={`mt-1 ${BLOCK_BODY_TEXT}`}>
                     <Markdown content={event.text} variant="lesson" />
                   </div>

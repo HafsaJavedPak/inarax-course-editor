@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/session-storage.ts @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/session-storage.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import type { LessonContent } from "@/vendor/inara-player/lib/lesson-content/schema";
@@ -10,6 +10,8 @@ export const ILE_STORAGE_VERSION = 3;
 export type IleBlockResult = {
   correct?: boolean;
   attempts?: number;
+  /** Hints used on a graded block (lib/ile/hints.ts); each one lowers its points. */
+  hintsUsed?: number;
   /** The learner's first (wrong) answer, serialized per block type, for reinforcement. */
   firstWrong?: unknown;
   /** The learner's submitted answer, validated server-side when crediting points. */
@@ -52,6 +54,32 @@ export function clearIleSessionProgress(lessonId: string): void {
   } catch {
     // ignore
   }
+}
+
+export function ileLockStorageKey(lessonId: string): string {
+  return `ile-v${ILE_STORAGE_VERSION}-lock:${lessonId}`;
+}
+
+/**
+ * For a lesson replaying after a module quiz lock: drop this tab's copy of the lesson if it was
+ * kept before that lock (a first run, or the solved view after a first fail), so it is not
+ * merged back over the clean replay. The tab remembers which lock its copy belongs to, so
+ * progress through the replay itself survives a reload. Returns true when it dropped the copy.
+ */
+export function dropIleSessionFromBeforeLock(lessonId: string, lockedAt: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    if (sessionStorage.getItem(ileLockStorageKey(lessonId)) === lockedAt) return false;
+  } catch {
+    return false; // no storage, so no copy to drop
+  }
+  clearIleSessionProgress(lessonId);
+  try {
+    sessionStorage.setItem(ileLockStorageKey(lessonId), lockedAt);
+  } catch {
+    // ignore quota / private mode
+  }
+  return true;
 }
 
 export function saveIleSessionProgress(

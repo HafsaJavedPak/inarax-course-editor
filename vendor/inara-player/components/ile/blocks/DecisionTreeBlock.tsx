@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/DecisionTreeBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/DecisionTreeBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useState } from "react";
@@ -9,8 +9,10 @@ import Markdown from "@/vendor/inara-player/components/Markdown";
 import type { LessonBlock } from "@/vendor/inara-player/lib/lesson-content/schema";
 import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonProgressProvider";
 import { useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 import { BLOCK_BODY_TEXT, BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
 import { blockMaxPoints } from "@/vendor/inara-player/lib/ile/scoring";
+import { useActivityAnswer } from "@/vendor/inara-player/components/ile/useActivityAnswer";
 
 type DecisionTree = Extract<LessonBlock, { type: "decision_tree" }>;
 type Answer = "yes" | "no";
@@ -28,12 +30,31 @@ const TONE = {
  */
 export default function DecisionTreeBlock({ block }: { block: DecisionTree }) {
   const t = useLessonText();
+  const printMode = useLessonPrintMode();
   const { markBlockComplete, isBlockComplete } = useLessonProgress();
   const complete = isBlockComplete(block.id);
   const { prompt, questions, outcomes, final_outcome_id } = block.data;
 
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [outcomeId, setOutcomeId] = useState<string | null>(null);
+  // Saved as the answers alone; the walk is replayed against the tree as it is now, so an edited
+  // tree never shows an outcome its questions no longer lead to.
+  useActivityAnswer(block.id, { answers }, (saved) => {
+    if (!Array.isArray(saved.answers)) return;
+    const kept: Answer[] = [];
+    let end: string | null = null;
+    for (const a of saved.answers) {
+      const q = questions[kept.length];
+      if (!q || (a !== "yes" && a !== "no")) break;
+      kept.push(a);
+      const exit = q.exit;
+      end = exit && exit.on === a ? exit.outcome_id : kept.length === questions.length ? final_outcome_id : null;
+      if (end) break;
+    }
+    setAnswers(kept);
+    setOutcomeId(end);
+    if (end && !complete) markBlockComplete(block.id, { answer: { answers: kept, outcome: end } });
+  });
 
   const current = outcomeId ? null : questions[answers.length];
   const outcome = outcomeId ? outcomes.find((o) => o.id === outcomeId) : null;
@@ -53,6 +74,81 @@ export default function DecisionTreeBlock({ block }: { block: DecisionTree }) {
     setOutcomeId(null);
   };
 
+  // Printed: the whole tree at once. Every question with where each answer leads (the next
+  // question, or an outcome), then every outcome an answer can reach, in full.
+  if (printMode) {
+    const findOutcome = (id: string) => outcomes.find((o) => o.id === id);
+    /** The index of the question an answer moves on to, or the outcome it ends on. */
+    const leadsTo = (i: number, a: Answer) => {
+      const q = questions[i];
+      if (q.exit?.on === a) return findOutcome(q.exit.outcome_id);
+      return i + 1 < questions.length ? i + 1 : findOutcome(final_outcome_id);
+    };
+    const reachable = outcomes.filter(
+      (o) => o.id === final_outcome_id || questions.some((q) => q.exit?.outcome_id === o.id),
+    );
+    return (
+      <BlockCard kind="decision_tree" points={t("ptsTotal", { points: blockMaxPoints(block) })} complete={complete}>
+        {prompt ? (
+          <div className={BLOCK_BODY_TEXT}>
+            <Markdown content={prompt} variant="lesson" />
+          </div>
+        ) : null}
+        <div className="flex flex-col gap-3">
+          {questions.map((q, i) => (
+            <div key={q.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4">
+              <span className="text-ile-small font-semibold uppercase tracking-wide text-indigo-600">
+                {t("treeQuestion", { n: i + 1, total: questions.length })}
+              </span>
+              <p className="text-ile-text font-semibold leading-snug text-slate-900">{q.text}</p>
+              {q.hint ? <p className="text-ile-text text-slate-500">{q.hint}</p> : null}
+              <div className="flex flex-col gap-2">
+                {(["yes", "no"] as const).map((a) => {
+                  const next = leadsTo(i, a);
+                  return (
+                    <div key={a} className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-ile-small font-semibold ${
+                          a === "yes" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-700"
+                        }`}
+                      >
+                        {t(a === "yes" ? "treeYes" : "treeNo")}
+                      </span>
+                      <span className="inline-block text-slate-400 rtl:-scale-x-100" aria-hidden>
+                        →
+                      </span>
+                      {typeof next === "number" ? (
+                        <span className="text-ile-small font-semibold text-slate-700">
+                          {t("treeQuestion", { n: next + 1, total: questions.length })}
+                        </span>
+                      ) : next ? (
+                        <span className={`rounded-lg border px-2.5 py-0.5 text-ile-small font-semibold ${TONE[next.tone].box}`}>
+                          <span aria-hidden>{TONE[next.tone].icon} </span>
+                          {next.title}
+                        </span>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-3">
+          {reachable.map((o) => (
+            <div key={o.id} className={`flex flex-col gap-1.5 rounded-xl border-2 px-4 py-4 ${TONE[o.tone].box}`}>
+              <p className="text-ile-text font-bold leading-snug">
+                <span aria-hidden>{TONE[o.tone].icon} </span>
+                {o.title}
+              </p>
+              <p className="text-ile-text">{o.body}</p>
+            </div>
+          ))}
+        </div>
+      </BlockCard>
+    );
+  }
+
   return (
     <BlockCard kind="decision_tree" points={t("ptsTotal", { points: blockMaxPoints(block) })} hint={t("treeHint")} complete={complete}>
       {prompt ? (
@@ -66,7 +162,7 @@ export default function DecisionTreeBlock({ block }: { block: DecisionTree }) {
           {answers.map((a, i) => (
             <span
               key={i}
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+              className={`rounded-full border px-2.5 py-0.5 text-ile-small font-semibold ${
                 a === "yes" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-700"
               }`}
             >
@@ -78,18 +174,18 @@ export default function DecisionTreeBlock({ block }: { block: DecisionTree }) {
 
       {current ? (
         <div key={current.id} className="ile-fade-in flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4">
-          <span className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
+          <span className="text-ile-small font-semibold uppercase tracking-wide text-indigo-600">
             {t("treeQuestion", { n: answers.length + 1, total: questions.length })}
           </span>
-          <p className="text-[15px] font-semibold leading-snug text-slate-900">{current.text}</p>
-          {current.hint ? <p className="text-[13px] leading-relaxed text-slate-500">{current.hint}</p> : null}
+          <p className="text-ile-text font-semibold leading-snug text-slate-900">{current.text}</p>
+          {current.hint ? <p className="text-ile-text text-slate-500">{current.hint}</p> : null}
           <div className="flex gap-2">
             {(["yes", "no"] as const).map((a) => (
               <button
                 key={a}
                 type="button"
                 onClick={() => answer(a)}
-                className="min-w-20 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-800 transition-colors hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="min-w-20 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-ile-small font-semibold text-indigo-800 transition-colors hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 {t(a === "yes" ? "treeYes" : "treeNo")}
               </button>
@@ -100,11 +196,11 @@ export default function DecisionTreeBlock({ block }: { block: DecisionTree }) {
 
       {outcome ? (
         <div className={`ile-fade-in flex flex-col gap-1.5 rounded-xl border-2 px-4 py-4 ${TONE[outcome.tone].box}`} aria-live="polite">
-          <p className="text-[16px] font-bold leading-snug">
+          <p className="text-ile-text font-bold leading-snug">
             <span aria-hidden>{TONE[outcome.tone].icon} </span>
             {outcome.title}
           </p>
-          <p className="text-[14px] leading-relaxed">{outcome.body}</p>
+          <p className="text-ile-text">{outcome.body}</p>
         </div>
       ) : null}
 
@@ -113,7 +209,7 @@ export default function DecisionTreeBlock({ block }: { block: DecisionTree }) {
           <button
             type="button"
             onClick={restart}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-ile-small font-semibold text-slate-700 transition-colors hover:bg-slate-50"
           >
             <RotateCcw className="h-4 w-4" aria-hidden /> {t("treeRestart")}
           </button>

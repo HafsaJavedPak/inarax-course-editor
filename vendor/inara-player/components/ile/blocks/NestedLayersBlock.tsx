@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/NestedLayersBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/NestedLayersBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useState, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import type { LessonBlock } from "@/vendor/inara-player/lib/lesson-content/schem
 import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonProgressProvider";
 import { useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
 import { BLOCK_BODY_TEXT, BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 import { EXPLORE_POINTS } from "@/vendor/inara-player/lib/ile/scoring";
 
 /** Fill per depth, outermost first — each inner box reads one step darker. */
@@ -32,6 +33,8 @@ export default function NestedLayersBlock({
 }) {
   const t = useLessonText();
   const { markBlockComplete, isBlockComplete } = useLessonProgress();
+  // Printed, the layers are followed by every layer's explanation, numbered to match.
+  const printMode = useLessonPrintMode();
   // No layer is open at first render, so nothing counts as seen yet.
   const [visited, setVisited] = useState<Set<string>>(() => new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -69,13 +72,13 @@ export default function NestedLayersBlock({
           onClick={() => open(layer.id)}
           aria-pressed={isActive}
           aria-label={t("layerAria", { n: depth + 1, total: layers.length, label: layer.label })}
-          className={`flex w-full items-center gap-2.5 rounded-lg px-2 text-start text-sm font-semibold text-slate-900 hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+          className={`flex w-full items-center gap-2.5 rounded-lg px-2 text-start text-ile-text font-semibold text-slate-900 hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
             isInnermost ? "py-4" : "py-1.5"
           }`}
         >
           {/* Same number badge as the accordion: outlined until opened, filled once read. */}
           <span
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ile-small font-bold ${
               isActive
                 ? "bg-indigo-600 text-white"
                 : isVisited
@@ -94,6 +97,27 @@ export default function NestedLayersBlock({
 
   const activeLayer = layers.find((l) => l.id === activeId);
 
+  if (printMode) {
+    return (
+      <BlockCard kind="nested_layers" points={t("ptsTotal", { points: EXPLORE_POINTS })} complete={complete}>
+        <div className="mx-auto w-full max-w-lg">{renderLayer(0)}</div>
+        {layers.map((layer, index) => (
+          <div key={layer.id} className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-5">
+            <div className="flex items-center gap-2.5 font-heading text-ile-text font-bold leading-snug text-slate-900">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-ile-small font-bold text-indigo-700">
+                {index + 1}
+              </span>
+              {layer.label}
+            </div>
+            <div className={BLOCK_BODY_TEXT}>
+              <Markdown content={layer.body} variant="lesson" />
+            </div>
+          </div>
+        ))}
+      </BlockCard>
+    );
+  }
+
   return (
     <BlockCard
       kind="nested_layers"
@@ -107,13 +131,13 @@ export default function NestedLayersBlock({
         <div className="mx-auto w-full max-w-lg">{renderLayer(0)}</div>
         {activeLayer ? (
           <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-5 md:sticky md:top-20" aria-live="polite">
-            <div className="font-montserrat text-[15px] font-bold leading-snug text-slate-900">{activeLayer.label}</div>
+            <div className="font-heading text-ile-text font-bold leading-snug text-slate-900">{activeLayer.label}</div>
             <div className={BLOCK_BODY_TEXT}>
               <Markdown content={activeLayer.body} variant="lesson" />
             </div>
           </div>
         ) : (
-          <div className="hidden rounded-xl border border-dashed border-slate-200 p-5 text-sm text-slate-500 md:block">
+          <div className="hidden rounded-xl border border-dashed border-slate-200 p-5 text-ile-text text-slate-500 md:block">
             {t("layersHint")}
           </div>
         )}

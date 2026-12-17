@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/ImageSwitcherBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/ImageSwitcherBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import Image from "next/image";
@@ -11,6 +11,7 @@ import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonPr
 import { useLessonLanguage, useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
 import { lessonContentDirection } from "@/vendor/inara-player/lib/lesson-language";
 import { BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 import { EXPLORE_POINTS } from "@/vendor/inara-player/lib/ile/scoring";
 
 /**
@@ -78,6 +79,43 @@ export default function ImageSwitcherBlock({
   };
 
   const active = options[activeIndex];
+  // Printed, every image is shown with its label and caption, two to a row, each at its own
+  // shape rather than in the on-screen 16:9 frame.
+  const printMode = useLessonPrintMode();
+  if (printMode) {
+    return (
+      <BlockCard kind="image_switcher" points={t("ptsTotal", { points: EXPLORE_POINTS })} complete={complete}>
+        <div className={`grid gap-4 ${options.length > 1 ? "grid-cols-2" : ""}`}>
+          {options.map((option) => (
+            <figure key={option.id} className="!m-0 flex flex-col gap-2">
+              <span className="self-start rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-ile-small font-semibold text-indigo-800">
+                {option.label}
+              </span>
+              {failed.has(option.id) ? (
+                <div className="flex aspect-video items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-ile-text text-slate-500">
+                  {t("imageUnavailable", { alt: option.alt })}
+                </div>
+              ) : (
+                <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                  <Image
+                    src={option.image_url}
+                    alt={option.alt}
+                    width={0}
+                    height={0}
+                    unoptimized
+                    sizes="400px"
+                    className="h-auto w-full"
+                    onError={() => setFailed((prev) => new Set(prev).add(option.id))}
+                  />
+                </div>
+              )}
+              {option.caption ? <figcaption className="text-center text-ile-small text-slate-500">{option.caption}</figcaption> : null}
+            </figure>
+          ))}
+        </div>
+      </BlockCard>
+    );
+  }
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
   const NextIcon = isRtl ? ArrowLeft : ArrowRight;
 
@@ -98,7 +136,7 @@ export default function ImageSwitcherBlock({
             return failed.has(option.id) ? (
               <div
                 key={option.id}
-                className={`absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-slate-500 ${
+                className={`absolute inset-0 flex items-center justify-center p-4 text-center text-ile-text text-slate-500 ${
                   isActive ? "" : "hidden"
                 }`}
               >
@@ -128,7 +166,7 @@ export default function ImageSwitcherBlock({
         {/* The caption line is kept even for images without one, so the buttons below
             never jump while the learner steps through. */}
         {options.some((o) => o.caption) ? (
-          <figcaption className="min-h-5 text-center text-sm text-slate-500" aria-live="polite">
+          <figcaption className="min-h-5 text-center text-ile-small text-slate-500" aria-live="polite">
             {active?.caption ?? ""}
           </figcaption>
         ) : null}
@@ -144,7 +182,7 @@ export default function ImageSwitcherBlock({
               type="button"
               onClick={() => show(index)}
               aria-pressed={isActive}
-              className={`min-h-10 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+              className={`min-h-10 rounded-full border px-4 py-1.5 text-ile-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                 isActive
                   ? "border-indigo-600 bg-indigo-600 text-white"
                   : isViewed
@@ -165,7 +203,7 @@ export default function ImageSwitcherBlock({
           type="button"
           onClick={() => step(-1)}
           disabled={activeIndex === 0}
-          className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:invisible"
+          className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-ile-small font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:invisible"
         >
           <BackIcon className="h-4 w-4" aria-hidden /> {t("back")}
         </button>
@@ -174,7 +212,7 @@ export default function ImageSwitcherBlock({
           type="button"
           onClick={() => step(1)}
           disabled={activeIndex === options.length - 1}
-          className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:invisible"
+          className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-ile-small font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:invisible"
         >
           {t("next")} <NextIcon className="h-4 w-4" aria-hidden />
         </button>

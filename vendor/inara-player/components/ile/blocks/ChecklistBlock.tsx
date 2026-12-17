@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/ChecklistBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/ChecklistBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useState } from "react";
@@ -53,9 +53,9 @@ export default function ChecklistBlock({
       complete={complete}
     >
       {block.data.title ? (
-        <div className="font-montserrat text-[15px] font-bold leading-snug text-slate-900">{block.data.title}</div>
+        <div className="font-heading text-ile-text font-bold text-slate-900">{block.data.title}</div>
       ) : null}
-      <ul className="flex flex-col gap-2.5" aria-label={block.data.title ?? t("blockChecklist")}>
+      <ul className="!m-0 flex list-none flex-col gap-2.5 !p-0" aria-label={block.data.title ?? t("blockChecklist")}>
         {items.map((item) => {
           const on = isTicked(item.id);
           return (
@@ -66,7 +66,7 @@ export default function ChecklistBlock({
                 aria-checked={on}
                 disabled={complete}
                 onClick={() => toggle(item.id)}
-                className={`flex w-full items-center gap-3.5 rounded-xl border-[1.5px] px-3.5 py-3 text-start text-[14px] leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+                className={`flex w-full items-center gap-3.5 rounded-xl border-[1.5px] px-3.5 py-3 text-start text-ile-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                   on
                     ? "border-emerald-500 bg-emerald-50 text-emerald-900"
                     : "border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40"
@@ -87,7 +87,7 @@ export default function ChecklistBlock({
         })}
       </ul>
       {!complete ? (
-        <div className="text-sm text-slate-500" aria-live="polite">
+        <div className="text-ile-small text-slate-500" aria-live="polite">
           {t("checklistProgress", { done, total: items.length })}
         </div>
       ) : null}

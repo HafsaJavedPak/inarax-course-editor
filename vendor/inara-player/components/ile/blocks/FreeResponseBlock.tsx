@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/FreeResponseBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/FreeResponseBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useId, useRef, useState } from "react";
@@ -21,24 +21,29 @@ import {
   groupRatingFields,
   isEntryComplete,
   isResponseLongEnough,
+  responseProblem,
   type FormEntries,
 } from "@/vendor/inara-player/lib/ile/responses";
 import { loadLessonResponses, saveLessonResponse } from "@/vendor/inara-player/lib/ile/responses-client";
 import FormPreviewCard from "@/vendor/inara-player/components/ile/blocks/FormPreviewCard";
+import FormOutputPrompt from "@/vendor/inara-player/components/ile/blocks/FormOutputPrompt";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 type FreeResponse = Extract<LessonBlock, { type: "free_response" }>;
 
 const inputClass =
-  "w-full rounded-xl border-[1.5px] border-slate-200 bg-white px-3.5 py-2.5 text-[14px] leading-relaxed text-slate-800 focus-visible:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30";
+  "w-full rounded-xl border-[1.5px] border-slate-200 bg-white px-3.5 py-2.5 text-ile-text text-slate-800 focus-visible:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30";
 
 /**
  * The learner's saved answer and how to save a new one. Brings back an answer saved earlier
  * (another device, or before the lesson was completed) and hands it to `onLoaded`; the admin
  * preview has no learner, so it never calls the API.
  */
-function useSavedResponse(block: FreeResponse, onLoaded: (saved: string) => void) {
-  const { lessonId, persistPoints, markBlockComplete, isBlockComplete } = useLessonProgress();
+function useSavedResponse(block: FreeResponse, onLoaded: (saved: string, valid: boolean) => void) {
+  const { lessonId, persistPoints, resetCount, markBlockComplete, isBlockComplete } = useLessonProgress();
+  // The downloaded lesson persists nothing, but it does print the learner's own answers.
+  const printMode = useLessonPrintMode();
   const complete = isBlockComplete(block.id);
   const [saved, setSaved] = useState<string | null>(null);
   const [state, setState] = useState<SaveState>("idle");
@@ -48,18 +53,32 @@ function useSavedResponse(block: FreeResponse, onLoaded: (saved: string) => void
   });
 
   useEffect(() => {
-    if (!persistPoints) return;
+    if (!persistPoints && !printMode) return;
+    // After a reset the learner writes the lab again, like every other activity.
+    if (resetCount > 0 && !printMode) return;
     let cancelled = false;
     void loadLessonResponses(lessonId).then((all) => {
       const value = all[block.id];
       if (cancelled || value === undefined) return;
       setSaved(value);
-      onLoadedRef.current(value);
+      onLoadedRef.current(value, responseProblem(block, value) === null);
     });
     return () => {
       cancelled = true;
     };
-  }, [lessonId, persistPoints, block.id]);
+  }, [lessonId, persistPoints, printMode, resetCount, block.id]);
+
+  /**
+   * A saved answer that still passes the block's own check (the one the server runs on save) is
+   * a submitted one, so the block is done. This is the only place completion is marked: after a
+   * save, and when an answer comes back on a replay. An answer the block no longer accepts (an
+   * author raised min_words or changed the choices, or the choices were saved in another lesson
+   * language) stays open for the learner to fix; see the `valid` flag passed to `onLoaded`.
+   */
+  const savedValid = saved !== null && responseProblem(block, saved) === null;
+  useEffect(() => {
+    if (savedValid && !complete) markBlockComplete(block.id);
+  }, [savedValid, complete, block.id, markBlockComplete]);
 
   /** Save an answer; resolves true once it is stored. */
   const save = async (response: string): Promise<boolean> => {
@@ -72,7 +91,6 @@ function useSavedResponse(block: FreeResponse, onLoaded: (saved: string) => void
     }
     setSaved(response);
     setState("saved");
-    if (!complete) markBlockComplete(block.id);
     return true;
   };
 
@@ -84,7 +102,7 @@ function Guidance({ items }: { items?: string[] }) {
   if (!items?.length) return null;
   return (
     <BlockFeedback tone="neutral">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-[0.1em] text-slate-600 rtl:tracking-normal">
+      <span className="mb-1 block text-ile-small font-bold uppercase tracking-[0.1em] text-slate-600 rtl:tracking-normal">
         {t("freeResponseGuidance")}
       </span>
       <ul className="list-disc space-y-1 ps-5">
@@ -97,38 +115,29 @@ function Guidance({ items }: { items?: string[] }) {
 }
 
 const secondaryButtonClass =
-  "flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50";
+  "flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-ile-small font-semibold text-slate-700 transition-colors hover:bg-slate-50";
 
 /**
- * Under a submitted answer: "Submitted" once the block is done, or, after a lesson reset
- * (answer kept, block not done), a button to submit it again as it is. Edit reopens it.
+ * Under a submitted answer: "Submitted" once the block is done, and Edit to reopen it. An answer
+ * that is shown but not done (one the block no longer accepts) only offers Edit.
  */
-function SubmittedActions({
-  complete,
-  saving,
-  onResubmit,
-  onEdit,
-}: {
-  complete: boolean;
-  saving: boolean;
-  onResubmit: () => void;
-  onEdit: () => void;
-}) {
+function SubmittedActions({ complete, onEdit }: { complete: boolean; onEdit: () => void }) {
   const t = useLessonText();
+  const printMode = useLessonPrintMode();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       {complete ? (
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700" aria-live="polite">
+        <span className="flex items-center gap-1.5 text-ile-small font-semibold text-emerald-700" aria-live="polite">
           <Check className="h-4 w-4" aria-hidden /> {t("freeResponseSubmitted")}
         </span>
       ) : (
-        <BlockButton onClick={onResubmit} disabled={saving}>
-          {t("freeResponseSubmit")}
-        </BlockButton>
+        <span />
       )}
-      <button type="button" onClick={onEdit} className={secondaryButtonClass}>
-        <Pencil className="h-3.5 w-3.5" aria-hidden /> {t("freeResponseEdit")}
-      </button>
+      {printMode ? null : (
+        <button type="button" onClick={onEdit} className={secondaryButtonClass}>
+          <Pencil className="h-3.5 w-3.5" aria-hidden /> {t("freeResponseEdit")}
+        </button>
+      )}
     </div>
   );
 }
@@ -143,16 +152,19 @@ export default function FreeResponseBlock({ block }: { block: FreeResponse }) {
  */
 function TextResponse({ block }: { block: FreeResponse }) {
   const t = useLessonText();
+  // Printed, an unanswered box stays blank to write in, with nothing to save.
+  const printMode = useLessonPrintMode();
   const { prompt, placeholder, min_words: minWords, guidance } = block.data;
   const fieldId = useId();
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(true);
   const touched = useRef(false);
   // A saved answer fills the box and shows read-only, unless the learner has started typing.
-  const { saved, state, setState, save, complete } = useSavedResponse(block, (value) => {
+  const { saved, state, setState, save, complete } = useSavedResponse(block, (value, valid) => {
     if (touched.current) return;
     setText(value);
-    setEditing(false);
+    // An answer the block no longer accepts opens for editing rather than as submitted.
+    setEditing(!valid);
   });
 
   const words = countResponseWords(text);
@@ -173,15 +185,13 @@ function TextResponse({ block }: { block: FreeResponse }) {
       {!editing && saved !== null ? (
         <>
           <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-            <div className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-500 rtl:tracking-normal">
+            <div className="mb-1 text-ile-small font-bold uppercase tracking-[0.1em] text-slate-500 rtl:tracking-normal">
               {t("freeResponseYourAnswer")}
             </div>
-            <p className="m-0 whitespace-pre-wrap text-[14px] leading-relaxed text-slate-800">{saved}</p>
+            <p className="m-0 whitespace-pre-wrap text-ile-text text-slate-800">{saved}</p>
           </div>
           <SubmittedActions
             complete={complete}
-            saving={state === "saving"}
-            onResubmit={() => void submit(saved)}
             onEdit={() => setEditing(true)}
           />
         </>
@@ -204,27 +214,31 @@ function TextResponse({ block }: { block: FreeResponse }) {
               rows={6}
               className={`${inputClass} resize-y py-3`}
             />
-            <div className="text-sm text-slate-500" aria-live="polite">
-              {t("freeResponseWords", { n: words, min: minWords })}
+            {printMode ? null : (
+              <div className="text-ile-small text-slate-500" aria-live="polite">
+                {t("freeResponseWords", { n: words, min: minWords })}
+              </div>
+            )}
+          </div>
+          {printMode ? null : (
+            <div className="flex flex-wrap items-center gap-3">
+              <BlockButton onClick={() => ready && void submit(text)} disabled={!ready || state === "saving"}>
+                {saved === null ? t("freeResponseSave") : t("freeResponseUpdate")}
+              </BlockButton>
+              {saved !== null ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setText(saved);
+                    setEditing(false);
+                  }}
+                  className={secondaryButtonClass}
+                >
+                  {t("freeResponseCancel")}
+                </button>
+              ) : null}
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <BlockButton onClick={() => ready && void submit(text)} disabled={!ready || state === "saving"}>
-              {saved === null ? t("freeResponseSave") : t("freeResponseUpdate")}
-            </BlockButton>
-            {saved !== null ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setText(saved);
-                  setEditing(false);
-                }}
-                className={secondaryButtonClass}
-              >
-                {t("freeResponseCancel")}
-              </button>
-            ) : null}
-          </div>
+          )}
         </>
       )}
       {state === "error" ? <BlockFeedback tone="warn">{t("freeResponseError")}</BlockFeedback> : null}
@@ -260,14 +274,14 @@ function FormSummary({
   const named = many ? titleField(fields) : null;
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="text-xs font-bold uppercase tracking-[0.1em] text-slate-500 rtl:tracking-normal">
+      <div className="text-ile-small font-bold uppercase tracking-[0.1em] text-slate-500 rtl:tracking-normal">
         {t("freeResponseYourAnswer")}
       </div>
       {filled.map(({ entry, i }) => (
         <div key={i} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
           {many ? (
             <div className="mb-2 flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-ile-small font-bold text-indigo-700">
                 {i + 1}
               </span>
               <span className="font-semibold text-slate-900">
@@ -278,8 +292,8 @@ function FormSummary({
           <dl className="m-0 flex flex-col gap-2">
             {fields.filter((f) => f !== named).map((f) => (
               <div key={f.id}>
-                <dt className="text-[13px] font-semibold text-slate-500">{f.label}</dt>
-                <dd className="m-0 whitespace-pre-wrap text-[14px] leading-relaxed text-slate-800">
+                <dt className="text-ile-text font-semibold text-slate-500">{f.label}</dt>
+                <dd className="m-0 whitespace-pre-wrap text-ile-text text-slate-800">
                   {(entry[f.id] ?? "").trim() || "—"}
                 </dd>
               </div>
@@ -298,8 +312,11 @@ function FormSummary({
  */
 function FormResponse({ block }: { block: FreeResponse }) {
   const t = useLessonText();
+  // Printed, the fields (with any saved answer) stay; submitting and the card's copy and
+  // download buttons are on-screen only.
+  const printMode = useLessonPrintMode();
   const baseId = useId();
-  const { prompt, guidance, entry_label: entryLabel, preview } = block.data;
+  const { prompt, guidance, entry_label: entryLabel, preview, output } = block.data;
   const fields = block.data.fields ?? [];
   const { total, min } = formEntryCounts(block);
   const [entries, setEntries] = useState<FormEntries>(() => decodeFormResponse(null, fields, total));
@@ -319,8 +336,11 @@ function FormResponse({ block }: { block: FreeResponse }) {
     setEntries(restored);
     setEditing(false);
   };
-  const { saved, state, setState, save, complete } = useSavedResponse(block, (value) => {
-    if (!touched.current) restore(value);
+  const { saved, state, setState, save, complete } = useSavedResponse(block, (value, valid) => {
+    if (touched.current) return;
+    restore(value);
+    // An answer the block no longer accepts opens for editing rather than as submitted.
+    if (!valid) setEditing(true);
   });
 
   const done = completeEntryCount(entries, fields);
@@ -350,11 +370,11 @@ function FormResponse({ block }: { block: FreeResponse }) {
             className={`flex flex-col gap-2 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${r ? "border-t border-slate-100" : ""}`}
           >
             <div className="min-w-0">
-              <div className="text-[14px] font-semibold text-slate-800">
+              <div className="text-ile-text font-semibold text-slate-800">
                 {f.label}
                 {f.optional ? <span className="font-normal text-slate-500"> ({t("formOptional")})</span> : null}
               </div>
-              {f.hint ? <div className="text-[13px] text-slate-500">{f.hint}</div> : null}
+              {f.hint ? <div className="text-ile-text text-slate-500">{f.hint}</div> : null}
             </div>
             <div className="flex shrink-0 flex-wrap gap-1.5">
               {options.map((o) => (
@@ -363,7 +383,7 @@ function FormResponse({ block }: { block: FreeResponse }) {
                   type="button"
                   aria-pressed={value === o}
                   onClick={() => setField(i, f.id, o)}
-                  className={`rounded-full border px-3 py-1 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  className={`rounded-full border px-3 py-1 text-ile-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                     value === o
                       ? "border-indigo-600 bg-indigo-600 text-white"
                       : "border-slate-300 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40"
@@ -388,10 +408,10 @@ function FormResponse({ block }: { block: FreeResponse }) {
         const value = entries[i]?.[f.id] ?? "";
         return (
           <div key={f.id} className="flex flex-col gap-1.5">
-            <label htmlFor={id} className="text-[14px] font-semibold text-slate-800">
+            <label htmlFor={id} className="text-ile-text font-semibold text-slate-800">
               {f.label}
               {f.optional ? <span className="font-normal text-slate-500"> ({t("formOptional")})</span> : null}
-              {f.hint ? <span className="mt-0.5 block text-[13px] font-normal text-slate-500">{f.hint}</span> : null}
+              {f.hint ? <span className="mt-0.5 block text-ile-text font-normal text-slate-500">{f.hint}</span> : null}
             </label>
             {f.options ? (
               <div className="flex flex-wrap gap-2" role="group" aria-label={f.label} id={id}>
@@ -401,7 +421,7 @@ function FormResponse({ block }: { block: FreeResponse }) {
                     type="button"
                     aria-pressed={value === o}
                     onClick={() => setField(i, f.id, o)}
-                    className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    className={`rounded-full border px-3.5 py-1.5 text-ile-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       value === o
                         ? "border-indigo-600 bg-indigo-600 text-white"
                         : "border-slate-300 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40"
@@ -458,27 +478,31 @@ function FormResponse({ block }: { block: FreeResponse }) {
           {preview ? (
             // A form with a card shows the finished card as its summary.
             <div className="mx-auto w-full max-w-md">
-              <FormPreviewCard preview={preview} values={decodeFormResponse(saved, fields, total)[0]} canDownload />
+              <FormPreviewCard preview={preview} values={decodeFormResponse(saved, fields, total)[0]} canDownload={!printMode} />
             </div>
           ) : (
             <FormSummary fields={fields} entries={decodeFormResponse(saved, fields, total)} entryLabel={label} />
           )}
+          {output ? (
+            <FormOutputPrompt output={output} fields={fields} values={decodeFormResponse(saved, fields, total)[0]} />
+          ) : null}
           <SubmittedActions
             complete={complete}
-            saving={state === "saving"}
-            onResubmit={() => void submit(saved)}
             onEdit={() => setEditing(true)}
           />
         </>
       ) : total === 1 ? (
-        preview ? (
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
-            {renderFields(0)}
-            <FormPreviewCard preview={preview} values={entries[0]} canDownload={isEntryComplete(entries[0], fields)} />
-          </div>
-        ) : (
-          renderFields(0)
-        )
+        <>
+          {preview ? (
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+              {renderFields(0)}
+              <FormPreviewCard preview={preview} values={entries[0]} canDownload={!printMode && isEntryComplete(entries[0], fields)} />
+            </div>
+          ) : (
+            renderFields(0)
+          )}
+          {output ? <FormOutputPrompt output={output} fields={fields} values={entries[0]} /> : null}
+        </>
       ) : (
         <div className="flex flex-col gap-2.5">
           {entries.map((entry, i) => {
@@ -489,18 +513,18 @@ function FormResponse({ block }: { block: FreeResponse }) {
               <div key={i} className="rounded-xl border border-slate-200 bg-slate-50/60">
                 <div className="flex items-center gap-3 px-4 py-3">
                   <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ile-small font-bold ${
                       isDone ? "bg-emerald-600 text-white" : "bg-indigo-50 text-indigo-700"
                     }`}
                     aria-hidden
                   >
                     {isDone ? <Check className="h-4 w-4" /> : i + 1}
                   </span>
-                  <span className="min-w-0 flex-1 truncate font-semibold text-slate-800">
+                  <span className="min-w-0 flex-1 break-words font-semibold text-slate-800">
                     {name || `${label} ${i + 1}`}
                   </span>
                   {isDone ? (
-                    <span className="text-xs font-semibold text-emerald-700">{t("freeResponseEntryDone")}</span>
+                    <span className="text-ile-small font-semibold text-emerald-700">{t("freeResponseEntryDone")}</span>
                   ) : null}
                 </div>
                 <div className="border-t border-slate-200 px-4 pb-4 pt-3.5">{renderFields(i)}</div>
@@ -509,9 +533,9 @@ function FormResponse({ block }: { block: FreeResponse }) {
           })}
         </div>
       )}
-      {editing || saved === null ? (
+      {(editing || saved === null) && !printMode ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm text-slate-500" aria-live="polite">
+          <div className="text-ile-small text-slate-500" aria-live="polite">
             {total > 1 ? t("freeResponseEntriesDone", { n: done, total }) : null}
             {total > 1 && min < total ? ` · ${t("freeResponseEntriesNeeded", { min })}` : null}
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/WheelDiagramBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/WheelDiagramBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useState, type KeyboardEvent } from "react";
@@ -9,6 +9,7 @@ import type { LessonBlock } from "@/vendor/inara-player/lib/lesson-content/schem
 import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonProgressProvider";
 import { useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
 import { BLOCK_BODY_TEXT, BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 import { EXPLORE_POINTS } from "@/vendor/inara-player/lib/ile/scoring";
 import { autoColor, COLOR_CLASSES } from "@/vendor/inara-player/lib/ile/palette";
 
@@ -18,15 +19,18 @@ const CENTER = SIZE / 2;
 const OUTER_R = 116;
 const HUB_R = 40;
 const LABEL_R = (OUTER_R + HUB_R) / 2;
+/** Where an opened slice's check badge sits: near the rim, clear of the label. */
+const CHECK_R = OUTER_R - 13;
 const LABEL_LINE_CHARS = 12;
 const LABEL_MAX_LINES = 3;
 
+// Rounded so the server and the browser print the same numbers (their last digits of
+// cos/sin can differ, which React reports as a hydration mismatch).
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
 function polar(radius: number, angleDeg: number): [number, number] {
   const rad = (angleDeg * Math.PI) / 180;
-  // Rounded so the server and the browser print the same numbers (their last digits of
-  // cos/sin can differ, which React reports as a hydration mismatch).
-  const round = (n: number) => Math.round(n * 100) / 100;
-  return [round(CENTER + radius * Math.cos(rad)), round(CENTER + radius * Math.sin(rad))];
+  return [r2(CENTER + radius * Math.cos(rad)), r2(CENTER + radius * Math.sin(rad))];
 }
 
 /** Clockwise angles for slice `index` of `count`, starting at 12 o'clock. */
@@ -87,6 +91,8 @@ export default function WheelDiagramBlock({
 }) {
   const t = useLessonText();
   const { markBlockComplete, isBlockComplete } = useLessonProgress();
+  // Printed, every slice's note is listed under the wheel, in the wheel's order.
+  const printMode = useLessonPrintMode();
   // The wheel starts with no slice open, so nothing counts as seen yet.
   const [visited, setVisited] = useState<Set<string>>(() => new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -122,6 +128,9 @@ export default function WheelDiagramBlock({
       hint={t("wheelHint")}
       complete={complete}
     >
+      {/* QA: the slice's text used to open below the wheel, so reading meant scrolling back and forth.
+          From md up it sits beside the wheel; on a phone it stays below. */}
+      <div className={printMode ? "flex flex-col gap-4" : "flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start"}>
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         className="mx-auto block w-full max-w-sm select-none"
@@ -131,7 +140,9 @@ export default function WheelDiagramBlock({
         {slices.map((slice, index) => {
           const isActive = activeId === slice.id;
           const isVisited = complete || visited.has(slice.id);
-          const [lx, ly] = polar(LABEL_R, sliceAngles(index, slices.length).mid);
+          const { mid } = sliceAngles(index, slices.length);
+          const [lx, ly] = polar(LABEL_R, mid);
+          const [cx, cy] = polar(CHECK_R, mid);
           const lines = wrapLabel(slice.label);
           // Every slice has its own colour (the author's, else a different one per slice).
           const tone = COLOR_CLASSES[slice.color ?? autoColor(index)];
@@ -166,6 +177,19 @@ export default function WheelDiagramBlock({
                   </tspan>
                 ))}
               </text>
+              {/* QA: a learner couldn't tell which slices were still to read; opened ones get a check. */}
+              {isVisited ? (
+                <g aria-hidden className="pointer-events-none">
+                  <circle cx={cx} cy={cy} r={6.5} className="fill-white" />
+                  <path
+                    d={`M ${r2(cx - 3)} ${cy} L ${r2(cx - 0.8)} ${r2(cy + 2.3)} L ${r2(cx + 3.2)} ${r2(cy - 2.4)}`}
+                    className="fill-none stroke-emerald-600"
+                    strokeWidth={1.6}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              ) : null}
             </g>
           );
         })}
@@ -186,14 +210,31 @@ export default function WheelDiagramBlock({
           </text>
         ) : null}
       </svg>
-      {activeSlice ? (
+      {activeSlice && !printMode ? (
         <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-5" aria-live="polite">
-          <div className="font-montserrat text-[15px] font-bold leading-snug text-slate-900">{activeSlice.label}</div>
+          <div className="font-heading text-ile-text font-bold text-slate-900">{activeSlice.label}</div>
           <div className={BLOCK_BODY_TEXT}>
             <Markdown content={activeSlice.body} variant="lesson" />
           </div>
         </div>
       ) : null}
+      {/* Holds the column beside the wheel until a slice is opened, so the wheel doesn't jump. */}
+      {!activeSlice && !printMode ? (
+        <div className="hidden min-h-[8rem] items-center justify-center rounded-xl border border-dashed border-slate-200 p-5 text-center text-ile-text text-slate-500 md:flex">
+          {t("wheelHint")}
+        </div>
+      ) : null}
+      </div>
+      {printMode
+        ? slices.map((slice) => (
+            <div key={slice.id} className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-5">
+              <div className="font-heading text-ile-text font-bold text-slate-900">{slice.label}</div>
+              <div className={BLOCK_BODY_TEXT}>
+                <Markdown content={slice.body} variant="lesson" />
+              </div>
+            </div>
+          ))
+        : null}
     </BlockCard>
   );
 }

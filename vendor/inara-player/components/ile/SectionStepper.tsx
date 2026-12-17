@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/SectionStepper.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/SectionStepper.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useState } from "react";
@@ -59,11 +59,14 @@ export default function SectionStepper({
   positionLabel?: string;
 }) {
   const t = useLessonText();
-  // "Module 1 · Lesson 2 · Part 3 of 9 · about 4 min"
+  // "Module 1 · Lesson 2 · Part 3 of 9 · About 4 min"
   const summary = [
     positionLabel,
     t("sectionSummary", { current: sectionIndex + 1, total: sections.length }),
-    sections[sectionIndex] ? t("sectionMinutes", { n: sectionMinutes(sections[sectionIndex]) }) : null,
+    // Non-breaking spaces keep "About 4 min" together when the line wraps on a phone.
+    sections[sectionIndex]
+      ? t("sectionMinutes", { n: sectionMinutes(sections[sectionIndex]) }).replace(/ /g, "\u00a0")
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -140,7 +143,9 @@ export default function SectionStepper({
         <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
           {sectionIndex + 1}
         </span>
-        <span className="min-w-0 flex-1 truncate">{summary}</span>
+        {/* Wraps rather than truncating: on a phone the cut fell on the part time, the one
+            piece of this line testers were looking for. */}
+        <span className="min-w-0 flex-1 leading-snug">{summary}</span>
         {completedCount > 0 ? (
           <span className="flex shrink-0 items-center gap-1 text-emerald-600">
             <CheckCircle className="h-3.5 w-3.5" aria-hidden />

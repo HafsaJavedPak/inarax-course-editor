@@ -1,14 +1,12 @@
-// Copied from inara-next lib/lesson-pdf/writer.ts @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/lesson-pdf/writer.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**
- * Minimal print-layout engine over jsPDF, for the lesson PDF.
+ * Minimal print-layout engine over jsPDF, for the project-work PDF (`project.ts`).
  *
- * Why hand-rolled: the previous export screenshotted the DOM (html2canvas), which
- * can only capture the ONE lesson part currently mounted, and rasterised it — so
- * the file was incomplete, unselectable and prone to clipping. Here the text is
- * laid out directly, so the PDF covers the whole lesson, stays selectable and
- * searchable, and paginates properly.
+ * The project PDF is the learner's own answers, not a picture of a lesson, so its text
+ * is laid out directly: selectable, searchable and properly paginated. (The lesson
+ * download itself captures the real components instead; see capture.ts.)
  *
  * Everything is measured in mm (jsPDF `unit: "mm"`); font sizes stay in pt, as
  * jsPDF expects. `dry` mode lets a caller measure a group's height before

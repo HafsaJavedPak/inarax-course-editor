@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/CardGridBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/CardGridBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import Image from "next/image";
@@ -25,7 +25,7 @@ export const GRID_COLUMNS: Record<2 | 3 | 4, string> = {
 export default function CardGridBlock({ block }: { block: CardGrid }) {
   const { prompt, columns, cards, caption } = block.data;
   return (
-    <figure className="ile-block !m-0 flex flex-col gap-3">
+    <figure className="ile-block !mx-0 !mb-0 flex flex-col gap-3">
       {prompt ? (
         <div className={BLOCK_BODY_TEXT}>
           <Markdown content={prompt} variant="lesson" />
@@ -42,9 +42,9 @@ export default function CardGridBlock({ block }: { block: CardGrid }) {
                 </div>
               ) : null}
               {card.icon ? <span className="text-[22px] leading-none" aria-hidden>{card.icon}</span> : null}
-              <div className="font-montserrat text-[14px] font-bold leading-snug">{card.title}</div>
+              <div className="font-heading text-ile-text font-bold leading-snug">{card.title}</div>
               {card.body ? (
-                <div className="text-[13px] leading-relaxed text-slate-700 [&_.md-paragraph]:!mb-0 [&_.md-paragraph]:!text-[13px] [&_.md-paragraph]:!leading-relaxed">
+                <div className="text-ile-text text-slate-700 [&_.md-paragraph]:!mb-0">
                   <Markdown content={card.body} variant="lesson" />
                 </div>
               ) : null}
@@ -52,7 +52,7 @@ export default function CardGridBlock({ block }: { block: CardGrid }) {
           );
         })}
       </div>
-      {caption ? <figcaption className="text-center text-sm text-slate-500">{caption}</figcaption> : null}
+      {caption ? <figcaption className="text-center text-ile-small text-slate-500">{caption}</figcaption> : null}
     </figure>
   );
 }

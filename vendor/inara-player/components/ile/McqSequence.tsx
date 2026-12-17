@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/McqSequence.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/McqSequence.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
@@ -50,6 +50,24 @@ export default function McqSequence({ blocks }: { blocks: Mcq[] }) {
     setCurrent(index);
   };
 
+  /**
+   * Answering a question moves on by itself, so the learner doesn't have to click Next after
+   * every one. The pause is just long enough to see the answer marked and glance at the
+   * explanation; Previous brings a question back to read it in full. Only an answer given in this view counts: a question that
+   * was already solved when opened — a revisit, or a replayed lesson — stays put.
+   */
+  const solvedWhenOpened = useRef(currentDone);
+  useEffect(() => {
+    solvedWhenOpened.current = !showingResult && isBlockComplete(ids[current]);
+    // Only on a move: the effect below is what reacts to the question being answered.
+  }, [current]);
+  useEffect(() => {
+    if (!currentDone || solvedWhenOpened.current) return;
+    const words = blocks[current].data.explanation?.trim().split(/\s+/).length ?? 0;
+    const timer = setTimeout(() => go(current + 1), Math.min(1500 + words * 40, 3500));
+    return () => clearTimeout(timer);
+  }, [current, currentDone]);
+
   // After a move, bring the header back into view when the learner had scrolled past it.
   useEffect(() => {
     if (direction === null) return;
@@ -59,7 +77,8 @@ export default function McqSequence({ blocks }: { blocks: Mcq[] }) {
 
   const firstTry = ids.filter((id) => {
     const result = getBlockResult(id);
-    return isBlockComplete(id) && result != null && (result.attempts ?? 1) <= 1;
+    // A hint counts against "first try" the same as a wrong pick does.
+    return isBlockComplete(id) && result != null && (result.attempts ?? 1) <= 1 && !result.hintsUsed;
   }).length;
   const knowAttempts = ids.every((id) => getBlockResult(id) != null);
 
@@ -72,14 +91,14 @@ export default function McqSequence({ blocks }: { blocks: Mcq[] }) {
   return (
     <div ref={top} className="flex scroll-mt-24 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm font-semibold text-slate-600" aria-live="polite">
+        <div className="text-ile-small font-semibold text-slate-600" aria-live="polite">
           {showingResult ? t("quizDone") : t("quizQuestionOf", { n: current + 1, total })}
         </div>
         <div className="flex items-center gap-1.5">
           {blocks.map((block, i) => {
             const done = isBlockComplete(block.id);
             const result = getBlockResult(block.id);
-            const retried = done && result != null && (result.attempts ?? 1) > 1;
+            const retried = done && result != null && ((result.attempts ?? 1) > 1 || Boolean(result.hintsUsed));
             const isCurrent = i === current;
             const tone = done
               ? retried
@@ -111,13 +130,13 @@ export default function McqSequence({ blocks }: { blocks: Mcq[] }) {
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
               {knowAttempts ? <Trophy className="h-6 w-6" aria-hidden /> : <Check className="h-6 w-6" aria-hidden />}
             </span>
-            <div className="font-montserrat text-[16px] font-bold text-slate-900">
+            <div className="font-heading text-ile-text font-bold text-slate-900">
               {knowAttempts ? t("quizFirstTry", { correct: firstTry, total }) : t("quizDone")}
             </div>
             <button
               type="button"
               onClick={() => go(0)}
-              className="mt-1 flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-indigo-700 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="mt-1 flex items-center gap-1.5 rounded-lg px-3 py-2 text-ile-small font-semibold text-indigo-700 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
               <RotateCcw className="h-4 w-4" aria-hidden /> {t("quizReview")}
             </button>
@@ -133,7 +152,7 @@ export default function McqSequence({ blocks }: { blocks: Mcq[] }) {
             type="button"
             onClick={() => go(current - 1)}
             disabled={current === 0}
-            className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:invisible"
+            className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-ile-small font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:invisible"
           >
             <BackIcon className="h-4 w-4" aria-hidden /> {t("quizPrevious")}
           </button>
@@ -141,7 +160,7 @@ export default function McqSequence({ blocks }: { blocks: Mcq[] }) {
             <button
               type="button"
               onClick={() => go(current + 1)}
-              className="ile-fade-in flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              className="ile-fade-in flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-ile-small font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               {current === total - 1 ? t("quizSeeResult") : t("quizNext")} <NextIcon className="h-4 w-4" aria-hidden />
             </button>

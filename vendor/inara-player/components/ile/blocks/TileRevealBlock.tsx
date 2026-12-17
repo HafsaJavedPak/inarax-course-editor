@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/TileRevealBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/TileRevealBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import Markdown from "@/vendor/inara-player/components/Markdown";
 import type { LessonBlock } from "@/vendor/inara-player/lib/lesson-content/schema";
 import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonProgressProvider";
 import { useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 import { BLOCK_BODY_TEXT, BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
 import { autoColor, COLOR_CLASSES } from "@/vendor/inara-player/lib/ile/palette";
 
@@ -21,6 +22,7 @@ type TileReveal = Extract<LessonBlock, { type: "tile_reveal" }>;
  */
 export default function TileRevealBlock({ block }: { block: TileReveal }) {
   const t = useLessonText();
+  const printMode = useLessonPrintMode();
   const { markBlockComplete, isBlockComplete } = useLessonProgress();
   const complete = isBlockComplete(block.id);
   const { prompt, tiles } = block.data;
@@ -38,6 +40,8 @@ export default function TileRevealBlock({ block }: { block: TileReveal }) {
   };
   const activeIndex = tiles.findIndex((tile) => tile.id === activeId);
   const active = activeIndex >= 0 ? tiles[activeIndex] : null;
+  // Printed: the grid, then every tile's detail in order, as each looks once opened.
+  const details = printMode ? tiles : active ? [active] : [];
 
   return (
     <BlockCard kind="tile_reveal" hint={t("tilesHint")}>
@@ -50,7 +54,8 @@ export default function TileRevealBlock({ block }: { block: TileReveal }) {
         {tiles.map((tile, i) => {
           const tone = COLOR_CLASSES[tile.color ?? autoColor(i)];
           const isActive = tile.id === activeId;
-          const seen = complete || opened.has(tile.id);
+          // The tick marks a tile the learner has opened, which means nothing on paper.
+          const seen = !printMode && (complete || opened.has(tile.id));
           return (
             <button
               key={tile.id}
@@ -62,7 +67,7 @@ export default function TileRevealBlock({ block }: { block: TileReveal }) {
               }`}
             >
               {tile.icon ? <span className="text-[20px] leading-none" aria-hidden>{tile.icon}</span> : <span />}
-              <span className="flex items-center gap-1.5 text-[13px] font-bold leading-snug">
+              <span className="flex items-center gap-1.5 text-ile-small font-bold leading-snug">
                 {tile.title}
                 {seen ? <Check className={`h-4 w-4 shrink-0 ${isActive ? "text-white" : "text-emerald-600"}`} aria-hidden /> : null}
               </span>
@@ -70,21 +75,21 @@ export default function TileRevealBlock({ block }: { block: TileReveal }) {
           );
         })}
       </div>
-      {active ? (
-        <div key={active.id} className="ile-fade-in flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-5">
-          <div className="flex items-center gap-2 font-montserrat text-[15px] font-bold text-slate-900">
-            {active.icon ? <span aria-hidden>{active.icon}</span> : null}
-            {active.title}
+      {details.map((tile) => (
+        <div key={tile.id} className="ile-fade-in flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-5">
+          <div className="flex items-center gap-2 font-heading text-ile-text font-bold text-slate-900">
+            {tile.icon ? <span aria-hidden>{tile.icon}</span> : null}
+            {tile.title}
           </div>
-          {active.body ? (
+          {tile.body ? (
             <div className={BLOCK_BODY_TEXT}>
-              <Markdown content={active.body} variant="lesson" />
+              <Markdown content={tile.body} variant="lesson" />
             </div>
           ) : null}
-          {active.boxes?.length ? (
-            <div className={`grid gap-3 ${active.boxes.length > 1 ? "sm:grid-cols-2" : ""}`}>
-              {active.boxes.map((box) => (
-                <div key={box.label} className={`rounded-xl border p-4 text-[14px] leading-relaxed ${COLOR_CLASSES[box.color].soft}`}>
+          {tile.boxes?.length ? (
+            <div className={`grid gap-3 ${tile.boxes.length > 1 ? "sm:grid-cols-2" : ""}`}>
+              {tile.boxes.map((box) => (
+                <div key={box.label} className={`rounded-xl border p-4 text-ile-text ${COLOR_CLASSES[box.color].soft}`}>
                   <span className="font-bold">{box.label}: </span>
                   {box.text}
                 </div>
@@ -92,7 +97,7 @@ export default function TileRevealBlock({ block }: { block: TileReveal }) {
             </div>
           ) : null}
         </div>
-      ) : null}
+      ))}
     </BlockCard>
   );
 }

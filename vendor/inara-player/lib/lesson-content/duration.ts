@@ -1,4 +1,4 @@
-// Copied from inara-next lib/lesson-content/duration.ts @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/lesson-content/duration.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**
@@ -55,7 +55,12 @@ export const INTERACTION_SECONDS = {
     checklistItem: 2,
     /** Writing time per required word (~20 wpm while composing). */
     freeResponseWord: 3,
-    mcq: 15,
+    /**
+     * Reading and answering one question, flat. Learners (and the QA sheet) read a quiz part
+     * as "a minute a question", so a 6-question quiz should say 6 min, not the ~3 the
+     * question's word count plus a few seconds of clicking used to give.
+     */
+    mcq: 60,
     categorizationItem: 8,
     sequencingItem: 6,
     fillBlank: 10,
@@ -67,6 +72,10 @@ export const INTERACTION_SECONDS = {
     trainRun: 90,
     /** Tapping a word on the meaning map and reading its neighbours. */
     mapWord: 5,
+    /** Running the starter code in the Python editor a couple of times and trying a change. */
+    pythonRepl: 90,
+    /** Reading, running and tweaking one code cell of a Python notebook. */
+    pythonCell: 45,
     /** Reading and judging one sentence when spotting errors. */
     spotSentence: 8,
     /** Answering one yes/no question of a decision tree. */
@@ -400,6 +409,19 @@ export function blockTimeCost(block: unknown): BlockTimeCost {
             break;
         }
 
+        case "python_repl": {
+            words += countWords(field(data, "prompt"));
+            if (field(data, "mode") === "notebook") {
+                for (const cell of asArray(field(data, "cells"))) {
+                    if (field(cell, "kind") === "text") words += countWords(field(cell, "text"));
+                    else interactionSeconds += INTERACTION_SECONDS.pythonCell;
+                }
+            } else {
+                interactionSeconds += INTERACTION_SECONDS.pythonRepl;
+            }
+            break;
+        }
+
         case "meaning_map":
             words += countWords(field(data, "prompt"));
             // A learner taps a handful of words, not all of them.
@@ -432,8 +454,7 @@ export function blockTimeCost(block: unknown): BlockTimeCost {
         }
 
         case "mcq":
-            words += countWords(field(data, "question")) + countWords(field(data, "explanation"));
-            for (const option of asArray(field(data, "options"))) words += countWords(option);
+            // The flat minute already covers reading the question, options and explanation.
             interactionSeconds += INTERACTION_SECONDS.mcq;
             break;
 

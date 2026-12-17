@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/FormatSwitcherBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/FormatSwitcherBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import type { LessonBlock } from "@/vendor/inara-player/lib/lesson-content/schem
 import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonProgressProvider";
 import { useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
 import { BLOCK_BODY_TEXT, BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 import { EXPLORE_POINTS } from "@/vendor/inara-player/lib/ile/scoring";
 
 type FormatSwitcher = Extract<LessonBlock, { type: "format_switcher" }>;
@@ -26,6 +27,8 @@ export function isSwitcherComplete(
 export default function FormatSwitcherBlock({ block }: { block: FormatSwitcher }) {
   const t = useLessonText();
   const { markBlockComplete, isBlockComplete } = useLessonProgress();
+  // Printed, every format is shown in turn under its own (selected-looking) chip.
+  const printMode = useLessonPrintMode();
   // Nothing is selected at first render, so nothing counts as seen yet.
   const [visited, setVisited] = useState<Set<string>>(() => new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -61,11 +64,23 @@ export default function FormatSwitcherBlock({ block }: { block: FormatSwitcher }
     >
       {title || prompt ? (
         <div className="flex flex-col gap-1">
-          {title ? <div className="font-montserrat text-[15px] font-bold leading-snug text-slate-900">{title}</div> : null}
-          {prompt ? <div className="text-[14px] text-slate-600">{prompt}</div> : null}
+          {title ? <div className="font-heading text-ile-text font-bold text-slate-900">{title}</div> : null}
+          {prompt ? <div className="text-ile-text text-slate-600">{prompt}</div> : null}
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-2" role="group">
+      {printMode
+        ? options.map((option) => (
+            <div key={option.id} className="flex flex-col items-start gap-3">
+              <span className="rounded-full border border-indigo-600 bg-indigo-600 px-4 py-1.5 text-ile-small font-semibold text-white">
+                {option.label}
+              </span>
+              <div className={`w-full rounded-xl border border-slate-200 bg-slate-50 p-5 ${BLOCK_BODY_TEXT}`}>
+                <Markdown content={option.body} variant="lesson" />
+              </div>
+            </div>
+          ))
+        : null}
+      <div className={printMode ? "hidden" : "flex flex-wrap gap-2"} role="group">
         {options.map((option) => {
           const isActive = activeId === option.id;
           // Only "all" mode needs to show which options are still unopened.
@@ -76,7 +91,7 @@ export default function FormatSwitcherBlock({ block }: { block: FormatSwitcher }
               type="button"
               onClick={() => open(option.id)}
               aria-pressed={isActive}
-              className={`min-h-10 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+              className={`min-h-10 rounded-full border px-4 py-1.5 text-ile-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                 isActive
                   ? "border-indigo-600 bg-indigo-600 text-white"
                   : showVisited
@@ -89,7 +104,7 @@ export default function FormatSwitcherBlock({ block }: { block: FormatSwitcher }
           );
         })}
       </div>
-      {activeOption ? (
+      {activeOption && !printMode ? (
         <div className={`rounded-xl border border-slate-200 bg-slate-50 p-5 ${BLOCK_BODY_TEXT}`} aria-live="polite">
           <Markdown content={activeOption.body} variant="lesson" />
         </div>

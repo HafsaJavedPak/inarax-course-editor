@@ -1,8 +1,8 @@
-// Copied from inara-next lib/lesson-pdf/markdown.ts @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/lesson-pdf/markdown.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**
- * Markdown → flat print nodes, for the lesson PDF writer.
+ * Markdown → flat print nodes, for the PDF writer (`writer.ts`, used by the project export).
  *
  * This is deliberately NOT the on-screen pipeline (`markdown-latex.ts` → HTML →
  * DOM): the PDF writer lays text out itself, so it needs *structure*, not

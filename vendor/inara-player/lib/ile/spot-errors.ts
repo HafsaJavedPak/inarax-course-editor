@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/spot-errors.ts @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/spot-errors.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import type { LessonBlock } from "@/vendor/inara-player/lib/lesson-content/schema";

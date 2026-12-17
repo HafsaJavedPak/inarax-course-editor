@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/AccordionTabsBlock.tsx @ 767dad963cb6 by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/AccordionTabsBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useId, useState } from "react";
@@ -11,6 +11,7 @@ import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonPr
 import { useLessonLanguage, useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
 import { lessonContentDirection } from "@/vendor/inara-player/lib/lesson-language";
 import { BlockCard } from "@/vendor/inara-player/components/ile/blocks/BlockCard";
+import { useLessonPrintMode } from "@/vendor/inara-player/components/ile/LessonPrintMode";
 import { EXPLORE_POINTS } from "@/vendor/inara-player/lib/ile/scoring";
 
 /**
@@ -36,6 +37,8 @@ export default function AccordionTabsBlock({
   block: Extract<LessonBlock, { type: "accordion_tabs" }>;
 }) {
   const t = useLessonText();
+  // Printed, every accordion row is open and every tab is laid out in turn.
+  const printMode = useLessonPrintMode();
   const { markBlockComplete, isBlockComplete } = useLessonProgress();
   const firstSectionId = block.data.sections[0]?.id ?? "";
   const [visited, setVisited] = useState<Set<string>>(() =>
@@ -78,7 +81,7 @@ export default function AccordionTabsBlock({
             box within the card. */}
         <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {sections.map((section, index) => {
-            const isOpen = openAccordionIds.has(section.id);
+            const isOpen = printMode || openAccordionIds.has(section.id);
             const seen = complete || visited.has(section.id);
             // Author ids can hold spaces or repeat; aria-controls needs clean, unique ids.
             const buttonId = `${domId}-${index}-button`;
@@ -102,7 +105,7 @@ export default function AccordionTabsBlock({
                   className="flex w-full items-center gap-3.5 px-4 py-4 text-start transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
                 >
                   <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors ${
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ile-small font-bold transition-colors ${
                       isOpen
                         ? "bg-indigo-600 text-white ring-4 ring-indigo-100"
                         : seen
@@ -112,7 +115,7 @@ export default function AccordionTabsBlock({
                   >
                     {index + 1}
                   </span>
-                  <span className="font-montserrat flex-1 text-[14px] font-bold leading-snug text-slate-900">
+                  <span className="font-heading flex-1 text-ile-text font-bold text-slate-900">
                     {section.title}
                   </span>
                   <ChevronDown
@@ -136,7 +139,7 @@ export default function AccordionTabsBlock({
                     inert={!isOpen}
                     className="overflow-hidden"
                   >
-                    <div className="px-4 pb-5 sm:ps-[3.875rem] [&_.break-words>*:first-child]:!mt-0 [&_.break-words>*:last-child]:!mb-0 [&_.break-words>.md-paragraph:last-child]:!mb-0 [&_.break-words>.md-paragraph]:!mb-4 [&_.lesson-callout:first-child]:!mt-0 [&_.lesson-callout]:!my-5 [&_.md-paragraph]:!text-[14px] [&_.md-paragraph]:!leading-[1.7] [&_li]:!text-[14px]">
+                    <div className="px-4 pb-5 sm:ps-[3.875rem] [&_.break-words>*:first-child]:!mt-0 [&_.break-words>*:last-child]:!mb-0 [&_.break-words>.md-paragraph:last-child]:!mb-0 [&_.break-words>.md-paragraph]:!mb-4 [&_.lesson-callout:first-child]:!mt-0 [&_.lesson-callout]:!my-5">
                       <Markdown content={section.body} variant="lesson" />
                     </div>
                   </div>
@@ -144,6 +147,33 @@ export default function AccordionTabsBlock({
               </div>
             );
           })}
+        </div>
+      </BlockCard>
+    );
+  }
+
+  const panelClass =
+    "[&_.break-words>*:first-child]:!mt-0 [&_.break-words>*:last-child]:!mb-0 [&_.break-words>.md-paragraph:last-child]:!mb-0 [&_.break-words>.md-paragraph]:!mb-4 [&_.lesson-callout:first-child]:!mt-0 [&_.lesson-callout]:!my-5";
+
+  if (printMode) {
+    return (
+      <BlockCard kind="tabs">
+        <div className="flex flex-col gap-6">
+          {block.data.sections.map((section, index) => (
+            <div key={`${section.id}-${index}`}>
+              <div className="border-b border-slate-200">
+                <span
+                  data-print-keep-next
+                  className="-mb-px inline-block border-b-2 border-indigo-600 px-4 py-2.5 text-ile-small font-semibold text-indigo-700"
+                >
+                  {section.title}
+                </span>
+              </div>
+              <div className={`mt-4 ${panelClass}`}>
+                <Markdown content={section.body} variant="lesson" />
+              </div>
+            </div>
+          ))}
         </div>
       </BlockCard>
     );
@@ -181,7 +211,7 @@ export default function AccordionTabsBlock({
             aria-controls={`${domId}-tabpanel`}
             tabIndex={activeId === section.id ? 0 : -1}
             onClick={() => visit(section.id)}
-            className={`-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+            className={`-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-4 py-2.5 text-ile-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
               activeId === section.id
                 ? "border-indigo-600 text-indigo-700"
                 : visited.has(section.id)
@@ -199,7 +229,7 @@ export default function AccordionTabsBlock({
           role="tabpanel"
           aria-labelledby={`${domId}-tab-${block.data.sections.indexOf(activeSection)}`}
           tabIndex={0}
-          className="mt-4 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 [&_.break-words>*:first-child]:!mt-0 [&_.break-words>*:last-child]:!mb-0 [&_.break-words>.md-paragraph:last-child]:!mb-0 [&_.break-words>.md-paragraph]:!mb-4 [&_.lesson-callout:first-child]:!mt-0 [&_.lesson-callout]:!my-5 [&_.md-paragraph]:!text-[14px] [&_.md-paragraph]:!leading-[1.7] [&_li]:!text-[14px]"
+          className={`mt-4 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${panelClass}`}
         >
           <Markdown content={activeSection.body} variant="lesson" />
         </div>
