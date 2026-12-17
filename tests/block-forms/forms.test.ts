@@ -105,4 +105,41 @@ describe("block forms", () => {
       expect(isSpecBlockType(type)).toBe(true)
     })
   })
+
+  describe("free_response output (a prompt that fills in from the answers)", () => {
+    const base = { prompt: "Describe your deck.", fields: [{ id: "f1", label: "Topic", long: false, optional: false }] }
+    const check = (output: unknown, extra: Record<string, unknown> = {}) =>
+      validateSpecBlock({ type: "free_response", personalized: false, data: { ...base, ...extra, output } }, SPEC_FORMS.free_response.fields)
+
+    it("accepts a template that names a field, with or without a link", () => {
+      expect(check({ heading: "Your prompt", template: "Make a deck about {{f1}}." })).toEqual([])
+      expect(check({ heading: "Your prompt", template: "Make a deck about {{f1}}.", link: { label: "Open Gamma", url: "https://gamma.app" } })).toEqual([])
+    })
+
+    it("rejects a template with no field, an unknown field, or a link that isn't an address", () => {
+      expect(check({ heading: "Your prompt", template: "No blanks here." })).not.toEqual([])
+      expect(check({ heading: "Your prompt", template: "About {{nope}}." })).not.toEqual([])
+      expect(check({ heading: "Your prompt", template: "About {{f1}}.", link: { label: "Open", url: "gamma" } })).not.toEqual([])
+    })
+
+    it("needs a one-entry form", () => {
+      expect(check({ heading: "Your prompt", template: "About {{f1}}." }, { entries: 2 })).not.toEqual([])
+    })
+  })
+
+  describe("slider_set score ranges", () => {
+    const base = { mode: "rate", levels: ["No", "Somewhat", "Yes"], items: [{ id: "i1", text: "Writes drafts" }] }
+    const check = (bands: unknown, mode = "rate") =>
+      validateSpecBlock({ type: "slider_set", personalized: false, data: { ...base, mode, bands } }, SPEC_FORMS.slider_set.fields)
+
+    it("accepts ranges that start at 0 with different starts", () => {
+      expect(check([{ min: 0, text: "Just starting" }, { min: 2, text: "Well on your way" }])).toEqual([])
+    })
+
+    it("rejects ranges with no 0 start, repeated starts, or in judge mode", () => {
+      expect(check([{ min: 1, text: "Starting" }])).not.toEqual([])
+      expect(check([{ min: 0, text: "A" }, { min: 0, text: "B" }])).not.toEqual([])
+      expect(check([{ min: 0, text: "A" }], "judge")).not.toEqual([])
+    })
+  })
 })

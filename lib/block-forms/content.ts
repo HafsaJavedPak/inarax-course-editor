@@ -101,6 +101,34 @@ export const CONTENT_FORMS = {
           { key: "download_name", kind: "text", label: "Download file name", optional: true },
         ],
       },
+      {
+        key: "output",
+        kind: "group",
+        label: "Prompt that fills in from the answers",
+        hint: "Shown under a one-entry form; the learner copies it, e.g. to paste into another tool.",
+        optional: true,
+        when: (d) => Array.isArray(d.fields) && (d.entries ?? 1) === 1,
+        fields: [
+          { key: "heading", kind: "text", label: "Heading" },
+          {
+            key: "template",
+            kind: "markdown",
+            label: "Template",
+            rows: 5,
+            hint: "Write {{f1}}, {{f2}}… where a field's answer goes: f1 is the first field added, f2 the second (the JSON view shows each field's id). Use at least one.",
+          },
+          {
+            key: "link",
+            kind: "group",
+            label: "Link to the tool it is meant for",
+            optional: true,
+            fields: [
+              { key: "label", kind: "text", label: "Button text" },
+              { key: "url", kind: "url", label: "Address", placeholder: "https://" },
+            ],
+          },
+        ],
+      },
     ],
   },
 
