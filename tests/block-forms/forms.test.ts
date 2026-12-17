@@ -142,4 +142,32 @@ describe("block forms", () => {
       expect(check([{ min: 0, text: "A" }], "judge")).not.toEqual([])
     })
   })
+
+  describe("python_repl (code box and notebook)", () => {
+    const check = (data: Record<string, unknown>) => validateSpecBlock({ type: "python_repl", personalized: false, data }, SPEC_FORMS.python_repl.fields)
+    const notebook = [
+      { kind: "text", text: "Run the cells in order." },
+      { kind: "code", code: "prices = [120, 80, 45]" },
+      { kind: "code", code: "print(sum(prices))" },
+    ]
+
+    it("accepts a code box, with or without starter code", () => {
+      expect(check({ mode: "editor", code: 'print("hi")' })).toEqual([])
+      expect(check({ mode: "editor" })).toEqual([])
+    })
+
+    it("accepts a notebook of text and code cells", () => {
+      expect(check({ mode: "notebook", cells: notebook })).toEqual([])
+    })
+
+    it("rejects a notebook with no code cell, a blank text cell, or too many cells", () => {
+      expect(check({ mode: "notebook", cells: [{ kind: "text", text: "Only words." }] })).not.toEqual([])
+      expect(check({ mode: "notebook", cells: [{ kind: "text", text: "" }, { kind: "code", code: "x = 1" }] })).not.toEqual([])
+      expect(check({ mode: "notebook", cells: Array.from({ length: 31 }, () => ({ kind: "code", code: "x = 1" })) })).not.toEqual([])
+    })
+
+    it("rejects starter code over 10,000 characters", () => {
+      expect(check({ mode: "editor", code: "x".repeat(10_001) })).not.toEqual([])
+    })
+  })
 })

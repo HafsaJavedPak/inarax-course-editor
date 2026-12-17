@@ -1,8 +1,9 @@
 // Forms for the blocks that run a small model or script in the learner's
 // browser: tokenizer, context window, be the model, cliché highlighter, dual
-// chatbot, agent simulator, workflow simulator and data sandbox.
+// chatbot, agent simulator, workflow simulator, data sandbox and Python code.
 // Mirrors inara-next's schema (lib/lesson-content/schema.ts).
 
+import { prompt } from "./content"
 import { items, type BlockForm, type FieldSpec } from "./spec"
 
 const title: FieldSpec = { key: "title", kind: "text", label: "Title", optional: true }
@@ -367,6 +368,36 @@ export const SIMULATOR_FORMS = {
             ],
           },
         ],
+      },
+    ],
+  },
+
+  python_repl: {
+    label: "Python code",
+    category: "explore",
+    description: "Python the learner can edit and run",
+    learner: "Edits and runs Python in the page, as one code box or a notebook of text and code cells. Nothing is scored and it never blocks Continue.",
+    goodFor: "Hands-on practice with code. Python downloads (about 10 MB) only when the learner first clicks into the code or presses Run. No input() and no charts yet.",
+    starter: () => ({ mode: "editor", code: 'print("Hello from Python")', cells: [] }),
+    fields: [
+      prompt("Shown above the code, e.g. what to try."),
+      {
+        key: "mode",
+        kind: "select",
+        label: "Style",
+        options: [
+          { value: "editor", label: "Code box: one box to edit and run" },
+          { value: "notebook", label: "Notebook: text and code cells that share variables" },
+        ],
+      },
+      { key: "code", kind: "custom", editor: "code", label: "Starter code", optional: true, when: (d) => d.mode !== "notebook" },
+      {
+        key: "cells",
+        kind: "custom",
+        editor: "python_cells",
+        label: "Cells (up to 30)",
+        hint: "Run in order, so a later cell can use what an earlier one made. At least one must be code.",
+        when: (d) => d.mode === "notebook",
       },
     ],
   },

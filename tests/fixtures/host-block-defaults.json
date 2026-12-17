@@ -2849,5 +2849,15 @@
     "future_goal"
    ]
   }
+ },
+ "python_repl": {
+  "id": "00000000-0000-4000-8000-000000000000",
+  "type": "python_repl",
+  "personalized": false,
+  "data": {
+   "mode": "editor",
+   "code": "print(\"Hello from Python\")",
+   "cells": []
+  }
  }
 }

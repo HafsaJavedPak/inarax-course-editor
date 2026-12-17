@@ -1,7 +1,8 @@
 "use client"
 
 // Editors for the few fields the generic form can't draw: keyed maps, a data
-// table, and the token list. Named in the block forms (kind: "custom").
+// table, the token list, and Python code and notebook cells. Named in the block
+// forms (kind: "custom").
 
 import { useEffect, useRef, useState, type ComponentType } from "react"
 
@@ -235,6 +236,56 @@ function BriefSuggestionsEditor({ value, onChange, root }: CustomProps) {
   )
 }
 
+// --- Python: starter code, and a notebook's cells ------------------------------------
+
+function CodeEditor({ value, onChange }: CustomProps) {
+  return <AutoTextarea value={typeof value === "string" ? value : ""} minRows={4} className="le-mono" spellCheck={false} aria-label="Code" onChange={onChange} />
+}
+
+const MAX_PYTHON_CELLS = 30
+
+function PythonCellsEditor({ value, onChange }: CustomProps) {
+  const cells = (Array.isArray(value) ? value : []).filter(isRec)
+  const setText = (i: number, text: string) => onChange(cells.map((c, j) => (j === i ? { ...c, [c.kind === "code" ? "code" : "text"]: text } : c)))
+  const move = (i: number, offset: -1 | 1) => {
+    const next = [...cells]
+    ;[next[i], next[i + offset]] = [next[i + offset], next[i]]
+    onChange(next)
+  }
+  return (
+    <div className="le-list">
+      {cells.map((cell, i) => {
+        const isCode = cell.kind === "code"
+        return (
+          <div className="le-list-item" key={i}>
+            <span className="le-list-index">{i + 1}</span>
+            <div className="le-list-body le-stack-tight">
+              <span className="le-field-hint">{isCode ? "Code cell" : "Text cell (Markdown)"}</span>
+              <AutoTextarea
+                value={String((isCode ? cell.code : cell.text) ?? "")}
+                minRows={isCode ? 3 : 2}
+                className={isCode ? "le-mono" : undefined}
+                spellCheck={isCode ? false : undefined}
+                aria-label={`${isCode ? "Code" : "Text"} cell ${i + 1}`}
+                onChange={(text) => setText(i, text)}
+              />
+            </div>
+            <ItemControls index={i} count={cells.length} label="cell" onMove={(offset) => move(i, offset)} onRemove={() => onChange(cells.filter((_, j) => j !== i))} />
+          </div>
+        )
+      })}
+      <div className="le-inline">
+        <Button variant="ghost" className="le-list-add" disabled={cells.length >= MAX_PYTHON_CELLS} onClick={() => onChange([...cells, { kind: "code", code: "" }])}>
+          <span className="tiptap-button-text">+ Add code cell</span>
+        </Button>
+        <Button variant="ghost" className="le-list-add" disabled={cells.length >= MAX_PYTHON_CELLS} onClick={() => onChange([...cells, { kind: "text", text: "" }])}>
+          <span className="tiptap-button-text">+ Add text cell</span>
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 // --- workplace scenario: what was generated (read only) ---------------------------------
 
 function GeneratedScenario({ value }: CustomProps) {
@@ -252,5 +303,7 @@ export const CUSTOM_EDITORS: Record<string, ComponentType<CustomProps>> = {
   results_by_type: ResultsByTypeEditor,
   rows: RowsEditor,
   brief_suggestions: BriefSuggestionsEditor,
+  code: CodeEditor,
+  python_cells: PythonCellsEditor,
   generated_scenario: GeneratedScenario,
 }

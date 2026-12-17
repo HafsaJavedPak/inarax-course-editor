@@ -27,7 +27,7 @@ const lessonOf = (list: LessonBlock[]): Lesson => ({
 
 describe("lesson round trip", () => {
   it("covers every block type in the fixture", () => {
-    expect(blocks).toHaveLength(41)
+    expect(blocks).toHaveLength(42)
   })
 
   it.each(blocks.map((b) => [b.type, b] as const))("%s survives parse → live document → lesson", (_type, block) => {
@@ -48,7 +48,7 @@ describe("lesson round trip", () => {
   it("is valid to the host schema once the blank starters are replaced by the host's example content", () => {
     // Skip the basic blocks whose host defaults are blank, and workplace_scenario (blank too).
     const filled = blocks.filter((b) => safeParseLessonContent(lessonOf([b])).success)
-    expect(filled.length).toBe(22)
+    expect(filled.length).toBe(23)
     const issues = validateLesson(lessonOf(filled)).filter((i) => i.level === "error")
     expect(issues).toEqual([])
   })
