@@ -25,7 +25,8 @@
     --callout-accent: #0284c7;
   }
 
-  &[data-kind="reflect"] {
+  &[data-kind="reflect"],
+  &[data-kind="listen"] {
     --callout-accent: #7c3aed;
   }
 
@@ -91,6 +92,20 @@
     text-transform: none;
     color: inherit;
   }
+}
+
+.listen-node-body {
+  min-height: 1.6em;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.listen-node-hint {
+  margin-top: 0.5rem;
+  font-family: var(--in-font-content-label, inherit);
+  font-size: 0.8125rem;
+  color: var(--callout-accent);
+  user-select: none;
 }
 
 .tiptap.ProseMirror .callout-node-body {

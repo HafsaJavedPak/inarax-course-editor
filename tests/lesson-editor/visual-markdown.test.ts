@@ -72,6 +72,8 @@ const CASES: Record<string, string> = {
   "a coloured table": ":::table-colors indigo - emerald\n| A | B | C |\n|---|---|---|\n| 1 | 2 | 3 |\n:::",
   "a coloured table with striped rows": "Before\n\n:::table-colors rose rows\n| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n:::\n\nAfter",
   "a table with only striped rows": ":::table-colors rows\n\n| A |\n|---|\n| 1 |\n\n:::",
+  "an audio box": ":::listen A jingle\nGot a laptop and a free weekend?\nLearn to code in Lahore!\n:::",
+  "an audio box without a title": "Before\n:::listen\nHi [name], R&D costs $5 - 10% off at 9:30am.\n\nBye\n:::\nAfter",
   "marks in a title": ":::project Step 1: the *big* one\nGo.\n:::",
 }
 
@@ -98,7 +100,8 @@ describe("what stays in markdown mode", () => {
     ["special ::: boxes", ":::table-colors indigo\nIntro\n\n| A | B |\n|---|---|\n| 1 | 2 |\n:::"],
     ["special ::: boxes", ":::table-colors pinkish\n| A |\n|---|\n| 1 |\n:::"],
     ["special ::: boxes", ":::table-colors[indigo]\n| A |\n|---|\n| 1 |\n:::"],
-    ["special ::: boxes", ":::listen Hear it\nText\n:::"],
+    ["special ::: boxes", ":::listen Hear it\n- a list\n:::"],
+    ["special ::: boxes", ":::listen Hear it\nSome **bold** text\n:::"],
     ["special ::: boxes", ":::Note Capital N\nText\n:::"],
     ["special ::: boxes", ":::info outer\n:::tip inner\nText\n:::\n:::"],
     ["special ::: boxes", ":::info never closed\nText"],
@@ -196,6 +199,52 @@ describe("callout boxes", () => {
     const editor = edit(":::tip\nHello\n:::")
     editor.commands.updateAttributes("callout", { title: "A [b]\nc :::" })
     expect(getMarkdown(editor)).toBe(":::tip A b c\nHello\n:::")
+  })
+})
+
+describe("audio boxes", () => {
+  it("turns paragraphs into plain lines to read aloud, and back", () => {
+    const editor = edit("Hello **you**\n\nBye")
+    editor.commands.selectAll()
+    editor.commands.setListenBox()
+    expect(getMarkdown(editor)).toBe(":::listen\nHello you\nBye\n:::")
+    editor.commands.unsetListenBox()
+    expect(getMarkdown(editor)).toBe("Hello you\n\nBye")
+  })
+
+  it("goes below a list, table or callout box instead of replacing it", () => {
+    for (const markdown of ["- one\n- two", ":::tip\nHello\n:::"]) {
+      const editor = edit(markdown)
+      editor.commands.setTextSelection(4)
+      editor.commands.setListenBox()
+      expect(getMarkdown(editor)).toBe(`${markdown}\n\n:::listen\n:::`)
+      expect(editor.can().setListenBox()).toBe(false)
+      expect(editor.can().setCallout("tip")).toBe(false)
+    }
+  })
+
+  it.each([
+    "# not a heading",
+    "- not a list",
+    "1. not a list",
+    "2) not a list",
+    "> not a quote",
+    "=== not a heading",
+    "a *star*, _under_, `code`, ~~x~~ and \\ slash",
+    "[a](b) ![c](d) <b>e</b> &amp; $$x$$",
+    "::: and :color[x]{blue} and ::image",
+    "snake_case [name] 5 < 6 & 7 > 2",
+    "| a | b |",
+  ])("reads %j aloud exactly as typed", (text) => {
+    const editor = edit("")
+    editor.commands.setListenBox()
+    editor.commands.command(({ tr }) => !!tr.insertText(`First\n${text}`))
+    const markdown = getMarkdown(editor)
+    expect(findUnsupportedMarkdown(markdown)).toEqual([])
+    expect(edit(markdown).state.doc.firstChild!.textContent).toBe(`First\n${text}`)
+    const seen = document.createElement("div")
+    seen.innerHTML = renderToStaticMarkup(createElement(PlayerMarkdown, { content: markdown, variant: "lesson" }))
+    expect(seen.querySelector(".whitespace-pre-line")?.textContent).toBe(`First\n${text}`)
   })
 })
 

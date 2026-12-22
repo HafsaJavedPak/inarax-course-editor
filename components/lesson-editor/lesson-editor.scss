@@ -952,6 +952,11 @@
   h4 {
     font-family: var(--in-font-content-heading);
     font-weight: 700;
+    color: #0f172a;
+
+    .dark & {
+      color: inherit;
+    }
 
     strong,
     b {
@@ -981,8 +986,13 @@
   }
 
   th,
-  .callout-node-heading {
+  .callout-node-heading,
+  .listen-node-body {
     font-family: var(--in-font-content-label);
+  }
+
+  th {
+    font-size: var(--in-content-small);
   }
 }
 

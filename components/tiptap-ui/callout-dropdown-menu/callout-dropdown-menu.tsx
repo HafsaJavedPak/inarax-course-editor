@@ -1,5 +1,7 @@
 "use client"
 
+import { Volume2 } from "lucide-react"
+
 // --- Hooks ---
 import { useTiptapEditor } from "@/hooks/use-tiptap-editor"
 
@@ -23,11 +25,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/tiptap-ui-primitive/dropdown-menu"
 
-/** Puts the current text in a callout box, or changes or removes the box the cursor is in. */
+/** Puts the current text in a callout or audio box, or changes or removes the box the cursor is in. */
 export function CalloutDropdownMenu({ modal = true }: { modal?: boolean }) {
   const { editor } = useTiptapEditor()
-  const isActive = editor?.isActive("callout") ?? false
-  const canSet = !!editor?.isEditable && editor.can().setCallout("info")
+  const isAudio = editor?.isActive("listenBox") ?? false
+  const isActive = isAudio || (editor?.isActive("callout") ?? false)
+  const canSetCallout = !!editor?.isEditable && editor.can().setCallout("info")
+  const canSetAudio = !!editor?.isEditable && editor.can().setListenBox()
+  const disabled = !canSetCallout && !canSetAudio && !(isAudio && editor?.isEditable)
 
   return (
     <DropdownMenu modal={modal}>
@@ -37,8 +42,8 @@ export function CalloutDropdownMenu({ modal = true }: { modal?: boolean }) {
           variant="ghost"
           data-active-state={isActive ? "on" : "off"}
           tabIndex={-1}
-          disabled={!canSet}
-          data-disabled={!canSet}
+          disabled={disabled}
+          data-disabled={disabled}
           aria-label="Callout box"
           tooltip="Callout box"
         >
@@ -52,8 +57,14 @@ export function CalloutDropdownMenu({ modal = true }: { modal?: boolean }) {
           {CALLOUT_KINDS.map((kind) => {
             const Icon = CALLOUT_ICONS[kind]
             return (
-              <DropdownMenuItem key={kind} asChild onSelect={() => editor?.chain().focus().setCallout(kind).run()}>
-                <Button type="button" variant="ghost" data-active-state={editor?.isActive("callout", { kind }) ? "on" : "off"} showTooltip={false}>
+              <DropdownMenuItem key={kind} asChild disabled={!canSetCallout} onSelect={() => editor?.chain().focus().setCallout(kind).run()}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={!canSetCallout}
+                  data-active-state={editor?.isActive("callout", { kind }) ? "on" : "off"}
+                  showTooltip={false}
+                >
                   <Icon className="tiptap-button-icon" />
                   <span className="tiptap-button-text">{CALLOUTS[kind].label}</span>
                 </Button>
@@ -61,10 +72,17 @@ export function CalloutDropdownMenu({ modal = true }: { modal?: boolean }) {
             )
           })}
         </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild disabled={!canSetAudio} onSelect={() => editor?.chain().focus().setListenBox().run()}>
+          <Button type="button" variant="ghost" disabled={!canSetAudio} data-active-state={isAudio ? "on" : "off"} showTooltip={false}>
+            <Volume2 className="tiptap-button-icon" />
+            <span className="tiptap-button-text">Audio box (read aloud)</span>
+          </Button>
+        </DropdownMenuItem>
         {isActive && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild onSelect={() => editor?.chain().focus().unsetCallout().run()}>
+            <DropdownMenuItem asChild onSelect={() => (isAudio ? editor?.chain().focus().unsetListenBox().run() : editor?.chain().focus().unsetCallout().run())}>
               <Button type="button" variant="ghost" showTooltip={false}>
                 <TrashIcon className="tiptap-button-icon" />
                 <span className="tiptap-button-text">Remove box, keep text</span>

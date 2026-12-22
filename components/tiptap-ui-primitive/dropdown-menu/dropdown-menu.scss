@@ -37,6 +37,12 @@
   transition-duration: 100ms;
 }
 
+// While it fades out, a menu that still reacted to the mouse could take the
+// keyboard focus back from the editor, and the next words typed would be lost.
+.tiptap-dropdown-menu-content[data-state="closed"] {
+  pointer-events: none;
+}
+
 .tiptap-dropdown-menu-content[data-side="bottom"] {
   --slide-y: -0.5rem;
 }

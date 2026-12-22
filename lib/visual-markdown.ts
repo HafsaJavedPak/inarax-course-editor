@@ -4,6 +4,7 @@
 
 import { isCalloutKind } from "@/lib/callouts"
 import { isBoxClosing, parseBoxOpening, type LessonBox } from "@/lib/lesson-boxes"
+import { LISTEN_BOX, parseListenText } from "@/lib/listen-box"
 import { isColoredTable } from "@/lib/table-colors"
 import { canEditTextStyles } from "@/lib/text-styles"
 
@@ -24,7 +25,8 @@ function withoutFences(markdown: string): string[] {
   })
 }
 
-const canEditBox = (box: LessonBox, body: string[]) => isCalloutKind(box.name) || isColoredTable(box, body)
+const canEditBox = (box: LessonBox, body: string[]) =>
+  isCalloutKind(box.name) || isColoredTable(box, body) || (box.name === LISTEN_BOX && parseListenText(body) !== null)
 
 /** Every ::: line opens or closes a box the editor knows, one level deep. `lines` has its fenced code blanked, `source` doesn't. */
 function hasOnlyKnownBoxes(lines: string[], source: string[]): boolean {

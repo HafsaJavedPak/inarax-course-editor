@@ -245,7 +245,7 @@ function lessonTextAndImages(image: (name: SampleImage) => string): SampleLesson
             [
               "## Callouts, tables and formulas",
               "",
-              "Add callout boxes and tables from the toolbar, in the *Visual* tab. Coloured words and formulas only work in **Markdown**, so a text block that uses them opens there. This one does.",
+              "Add callout boxes, tables and coloured words from the toolbar, in the *Visual* tab. Formulas only work in **Markdown**, so a text block that uses them opens there. This one does.",
               "",
               ":::info Key idea",
               "A callout box draws the eye to one important point. In Markdown, start it with three colons and its type, and end it with three colons on their own line.",
@@ -299,7 +299,7 @@ function lessonTextAndImages(image: (name: SampleImage) => string): SampleLesson
               options: ["A formula", "A table", "A list"],
               correct_index: 0,
               points: 10,
-              explanation: "Formulas and coloured words need Markdown. Tables, callouts, lists, headings and links work in both modes.",
+              explanation: "Formulas need Markdown. Tables, callouts, coloured words, lists, headings and links work in both modes.",
             },
           },
         ],

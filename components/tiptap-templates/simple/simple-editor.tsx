@@ -25,6 +25,7 @@ import { Spacer } from "@/components/tiptap-ui-primitive/spacer"
 // --- Tiptap Node ---
 import { HorizontalRule } from "@/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension"
 import { CalloutNode } from "@/components/tiptap-node/callout-node"
+import { ListenNode } from "@/components/tiptap-node/listen-node"
 import { LessonTableNodes } from "@/components/tiptap-node/table-node"
 import "@/components/tiptap-node/blockquote-node/blockquote-node.scss"
 import "@/components/tiptap-node/code-block-node/code-block-node.scss"
@@ -100,6 +101,7 @@ export function createSimpleEditorExtensions({
     LessonDocument,
     MarkdownText,
     CalloutNode,
+    ListenNode,
     ...LessonTableNodes,
     HorizontalRule,
     TaskList,
