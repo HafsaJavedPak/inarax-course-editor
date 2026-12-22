@@ -1,0 +1,197 @@
+// @vitest-environment happy-dom
+//
+// Tables and callout boxes in the visual editor. The rule: opening a block in
+// the visual editor and saving it must not change what learners see, so each
+// case is rendered with the player's own Markdown before and after. Anything
+// the editor can't promise that for has to be reported as unsupported.
+
+import { Editor } from "@tiptap/core"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { afterEach, describe, expect, it } from "vitest"
+
+import { getMarkdown } from "@/components/tiptap-extension/markdown-extension"
+import { createSimpleEditorExtensions } from "@/components/tiptap-templates/simple/simple-editor"
+import { CALLOUT_KINDS, CALLOUTS } from "@/lib/callouts"
+import { findUnsupportedMarkdown } from "@/lib/visual-markdown"
+import { sampleCourseTemplate } from "@/lib/sample-course/content"
+import PlayerMarkdown from "@/vendor/inara-player/components/Markdown"
+
+import hostExport from "../fixtures/host-export-mini.json"
+
+let open: Editor[] = []
+afterEach(() => {
+  open.forEach((e) => e.destroy())
+  open = []
+})
+
+function edit(content: string) {
+  const editor = new Editor({ extensions: createSimpleEditorExtensions(), content })
+  open.push(editor)
+  return editor
+}
+const saved = (content: string) => getMarkdown(edit(content))
+const learnerSees = (content: string) => renderToStaticMarkup(createElement(PlayerMarkdown, { content, variant: "lesson" })).replace(/\s+/g, " ")
+
+/** Every markdown string with a table or a ::: box in the platform's exported course and the sample course (any block). */
+function realMarkdown(): string[] {
+  const out = new Set<string>()
+  const walk = (value: unknown) => {
+    if (typeof value === "string") {
+      if (/^\s*(\||:::)/m.test(value)) out.add(value)
+    } else if (value && typeof value === "object") Object.values(value).forEach(walk)
+  }
+  walk(hostExport)
+  walk(sampleCourseTemplate((name) => `https://example.com/${name}.png`))
+  return [...out]
+}
+
+const CASES: Record<string, string> = {
+  "a table": "| Item | Detail |\n|---|---|\n| **Bold** | a `code` and [link](https://example.com) |",
+  "column alignment": "| A | B | C |\n|:--|:-:|--:|\n| 1 | 2 | 3 |",
+  "pipes inside cells": "| A | B |\n|---|---|\n| a \\| b | `x \\| y` |",
+  "empty cells": "| A |  |\n|---|---|\n|  | 2 |",
+  "text around a table": "Before\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\nAfter",
+  "a box with a title": ":::info Key idea\nCloser memory is **faster**.\n:::",
+  "a box without a title": ":::warning\nCareful.\n:::",
+  "a box with a list and two paragraphs": ":::takeaways\n1. One\n2. Two\n\nThe end.\n:::",
+  "a box with a code block": ":::tip Try it\n```js\nconst a = 1\n```\n:::",
+  "a table in a box": ":::good\n| A | B |\n|---|---|\n| 1 | 2 |\n:::",
+  "boxes back to back": ":::tip One\nFirst.\n:::\n\n:::note Two\nSecond.\n:::",
+  "a box right after text": "Some text\n:::tip One\nFirst.\n:::\nMore text",
+  "marks at the edges of cells": "| A | B |\n|---|---|\n| **bold** | *it* and **b \\| c** |\n| ~~x~~ | 1. not a list |",
+  "marks in a title": ":::project Step 1: the *big* one\nGo.\n:::",
+}
+
+describe("visual editing keeps what learners see", () => {
+  it.each(Object.entries(CASES))("%s", (_name, markdown) => {
+    expect(findUnsupportedMarkdown(markdown)).toEqual([])
+    const once = saved(markdown)
+    expect(learnerSees(once)).toBe(learnerSees(markdown))
+    expect(saved(once)).toBe(once)
+  })
+
+  const real = realMarkdown()
+  it("has real lessons to check", () => expect(real.filter((md) => findUnsupportedMarkdown(md).length === 0).length).toBeGreaterThan(3))
+  it.each(real.map((md, i) => [i, md] as const))("lesson text %i", (_i, markdown) => {
+    if (findUnsupportedMarkdown(markdown).length > 0) return // stays in markdown mode
+    const once = saved(markdown)
+    expect(learnerSees(once)).toBe(learnerSees(markdown))
+    expect(saved(once)).toBe(once)
+  })
+})
+
+describe("what stays in markdown mode", () => {
+  it.each([
+    ["special ::: boxes", ":::table-colors indigo emerald\n| A | B |\n|---|---|\n| 1 | 2 |\n:::"],
+    ["special ::: boxes", ":::listen Hear it\nText\n:::"],
+    ["special ::: boxes", ":::Note Capital N\nText\n:::"],
+    ["special ::: boxes", ":::info outer\n:::tip inner\nText\n:::\n:::"],
+    ["special ::: boxes", ":::info never closed\nText"],
+    ["special ::: boxes", ":::info all on one line :::"],
+    ["special ::: boxes", "- item\n  :::tip\n  Text\n  :::"],
+    ["tables inside lists or quotes", "> | A | B |\n> |---|---|\n> | 1 | 2 |"],
+    ["line breaks or images in table cells", "| A |\n|---|\n| one<br>two |"],
+    ["coloured words", "This is :color[blue]{blue}."],
+    ["coloured words", "A :highlight[key idea]{yellow}."],
+    ["image tags", '::image{src="https://example.com/a.png" alt="A"}'],
+    ["math", "Area is \\(a^2\\)."],
+  ])("%s: %j", (reason, markdown) => {
+    expect(findUnsupportedMarkdown(markdown)).toContain(reason)
+  })
+
+  it("doesn't mistake code for tables or boxes", () => {
+    expect(findUnsupportedMarkdown("```md\n:::listen\n| <br> |\n:color[x]{blue}\n```")).toEqual([])
+  })
+})
+
+describe("callout boxes", () => {
+  it.each(CALLOUT_KINDS)("%s has the heading learners see", (kind) => {
+    expect(learnerSees(`:::${kind}\nText\n:::`)).toContain(`>${CALLOUTS[kind].label}</span>`)
+  })
+
+  it("wraps the current text, changes kind and comes off again", () => {
+    const editor = edit("Hello")
+    editor.commands.setCallout("tip")
+    expect(getMarkdown(editor)).toBe(":::tip\nHello\n:::")
+    editor.commands.setCallout("warning")
+    expect(getMarkdown(editor)).toBe(":::warning\nHello\n:::")
+    editor.commands.unsetCallout()
+    expect(getMarkdown(editor)).toBe("Hello")
+  })
+
+  it("wraps the whole list when the cursor is in one item", () => {
+    const editor = edit("- one\n- two")
+    editor.commands.setCallout("takeaways")
+    expect(getMarkdown(editor)).toBe(":::takeaways\n- one\n- two\n:::")
+  })
+
+  it("won't put a box around another box", () => {
+    const editor = edit("Text\n\n:::tip\nHello\n:::")
+    editor.commands.selectAll()
+    expect(editor.commands.setCallout("info")).toBe(false)
+  })
+
+  it("keeps a title that would break the opening line harmless", () => {
+    const editor = edit(":::tip\nHello\n:::")
+    editor.commands.updateAttributes("callout", { title: "A [b]\nc :::" })
+    expect(getMarkdown(editor)).toBe(":::tip A b c\nHello\n:::")
+  })
+})
+
+describe("tables", () => {
+  it("keeps column alignment, which learners don't see but other readers of the markdown may", () => {
+    expect(saved(CASES["column alignment"])).toContain("| :--- | :---: | ---: |")
+  })
+
+  const table = "| A | B |\n| --- | --- |\n| 1 | 2 |"
+  const inCell = (markdown: string, text: string) => {
+    const editor = edit(markdown)
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === text) editor.commands.setTextSelection(pos)
+    })
+    return editor
+  }
+
+  it("inserts one, inside or outside a box, but not inside another table", () => {
+    const editor = edit("")
+    editor.commands.insertTable({ rows: 2, cols: 2, withHeaderRow: true })
+    expect(getMarkdown(editor).trim()).toBe("|  |  |\n| --- | --- |\n|  |  |")
+  })
+
+  it("adds and deletes rows and columns", () => {
+    const editor = inCell(table, "2")
+    editor.commands.addRowAfter()
+    editor.commands.addColumnAfter()
+    expect(getMarkdown(editor)).toBe("| A | B |  |\n| --- | --- | --- |\n| 1 | 2 |  |\n|  |  |  |")
+    editor.commands.deleteColumn()
+    editor.commands.deleteRow()
+    expect(getMarkdown(editor)).toBe("| A |  |\n| --- | --- |\n|  |  |")
+  })
+
+  it("always has exactly one header row", () => {
+    const above = inCell(table, "A")
+    above.commands.addRowBefore()
+    const deleted = inCell(table + "\n| 3 | 4 |", "A")
+    deleted.commands.deleteRow()
+    for (const editor of [above, deleted]) {
+      const rows: string[][] = []
+      editor.state.doc.firstChild!.forEach((row) => rows.push(Array.from({ length: row.childCount }, (_, i) => row.child(i).type.name)))
+      expect(rows[0]).toEqual(["tableHeader", "tableHeader"])
+      expect(rows.slice(1).flat().every((type) => type === "tableCell")).toBe(true)
+    }
+    expect(getMarkdown(deleted)).toBe("| 1 | 2 |\n| --- | --- |\n| 3 | 4 |")
+  })
+
+  it("splits merged cells from pasted content", () => {
+    const editor = edit("x")
+    editor.commands.insertContent({
+      type: "table",
+      content: [
+        { type: "tableRow", content: [{ type: "tableCell", attrs: { colspan: 2 }, content: [{ type: "paragraph", content: [{ type: "text", text: "wide" }] }] }] },
+        { type: "tableRow", content: ["a", "b"].map((text) => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })) },
+      ],
+    })
+    expect(getMarkdown(editor)).toContain("| wide |  |\n| --- | --- |\n| a | b |")
+  })
+})

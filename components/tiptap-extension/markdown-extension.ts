@@ -1,9 +1,10 @@
-import { getHTMLFromFragment, type Editor } from "@tiptap/core"
+import { getHTMLFromFragment, Node, type Editor } from "@tiptap/core"
 import { Fragment, type Node as PMNode } from "@tiptap/pm/model"
 import { Paragraph } from "@tiptap/extension-paragraph"
 import { Heading } from "@tiptap/extension-heading"
 import { Markdown as TiptapMarkdown } from "tiptap-markdown"
 
+import type { MarkdownSerializerState } from "@/components/tiptap-extension/markdown-state"
 import { ImageUploadNode } from "@/components/tiptap-node/image-upload-node/image-upload-node-extension"
 
 /**
@@ -14,15 +15,10 @@ import { ImageUploadNode } from "@/components/tiptap-node/image-upload-node/imag
  * renderers pass through and the editor parses back losslessly:
  *  - highlight / underline / sup / sub marks  -> tiptap-markdown's html mode
  *  - aligned paragraphs and headings          -> the overrides below
+ *
+ * Tables and ::: callout boxes have their own markdown (tiptap-node/table-node,
+ * tiptap-node/callout-node).
  */
-
-// Minimal shape of tiptap-markdown's serializer state (not exported in its types).
-type MarkdownSerializerState = {
-  write(content: string): void
-  repeat(content: string, count: number): string
-  renderInline(node: PMNode, fromBlockStart?: boolean): void
-  closeBlock(node: PMNode): void
-}
 
 type Serialize = (state: MarkdownSerializerState, node: PMNode) => void
 
@@ -64,6 +60,16 @@ export const MarkdownHeading = Heading.extend({
       },
     }
   },
+})
+
+/**
+ * The document: ordinary blocks, plus the "wide" ones (tables and callout
+ * boxes) that only go at the top level, where the lesson player reads them.
+ */
+export const LessonDocument = Node.create({
+  name: "doc",
+  topNode: true,
+  content: "(block | wide)+",
 })
 
 /** Upload placeholders are transient UI and must never be saved. */

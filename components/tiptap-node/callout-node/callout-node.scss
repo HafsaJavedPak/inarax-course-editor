@@ -1,0 +1,110 @@
+// Lesson callout boxes, close to how learners see them (inara-next's Markdown.tsx).
+.callout-node {
+  --callout-accent: #4f46e5;
+
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--callout-accent) 30%, transparent);
+  border-radius: var(--tt-radius-xl);
+  background: color-mix(in srgb, var(--callout-accent) 8%, transparent);
+
+  &[data-kind="warning"] {
+    --callout-accent: #d97706;
+  }
+
+  &[data-kind="good"],
+  &[data-kind="takeaways"] {
+    --callout-accent: #059669;
+  }
+
+  &[data-kind="clarification"],
+  &[data-kind="project"] {
+    --callout-accent: #0284c7;
+  }
+
+  &[data-kind="reflect"] {
+    --callout-accent: #7c3aed;
+  }
+
+  &.ProseMirror-selectednode {
+    outline: 2px solid var(--tt-brand-color-500);
+  }
+}
+
+.callout-node-icon {
+  display: flex;
+  flex-shrink: 0;
+  padding: 0.375rem;
+  border-radius: var(--tt-radius-md);
+  color: var(--callout-accent);
+  background: color-mix(in srgb, var(--callout-accent) 12%, transparent);
+
+  svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+.callout-node-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.callout-node-label,
+.callout-node-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--callout-accent);
+}
+
+.callout-node-label {
+  display: block;
+}
+
+.callout-node-title {
+  width: 100%;
+  margin-bottom: 0.25rem;
+  padding: 0.125rem 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  outline: none;
+  background: transparent;
+
+  &::placeholder {
+    color: inherit;
+    opacity: 0.65;
+  }
+
+  &:hover:not(:disabled),
+  &:focus {
+    border-bottom-color: color-mix(in srgb, var(--callout-accent) 40%, transparent);
+  }
+
+  [data-kind="project"] & {
+    font-size: 1rem;
+    letter-spacing: 0;
+    text-transform: none;
+    color: inherit;
+  }
+}
+
+.tiptap.ProseMirror .callout-node-body {
+  > [data-node-view-content-react] > :first-child,
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > [data-node-view-content-react] > :last-child,
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  p:not(:first-child) {
+    margin-top: 0.75rem;
+  }
+}

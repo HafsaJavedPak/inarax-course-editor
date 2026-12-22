@@ -26,6 +26,7 @@ import * as Y from "yjs"
 
 import { getMarkdown } from "@/components/tiptap-extension/markdown-extension"
 import { createSimpleEditorExtensions } from "@/components/tiptap-templates/simple/simple-editor"
+import { findUnsupportedMarkdown } from "@/lib/visual-markdown"
 
 const extensions = createSimpleEditorExtensions()
 const schema = getSchema(extensions)
@@ -47,8 +48,8 @@ function throughYjs(json: Record<string, unknown>): string {
   return markdownVia(node.toJSON()).markdown
 }
 
-/** Same rule as rich-text-block.tsx: markdown the visual editor can't round-trip stays in markdown mode. */
-const visualCapable = (markdown: string) => !/^\s*\|.*\|\s*$/m.test(markdown) && !/^\s*:::/m.test(markdown) && !/\$[^$\n]+\$|\\\(|\\\[/.test(markdown)
+/** Markdown the visual editor can't round-trip stays in markdown mode (rich-text-block.tsx). */
+const visualCapable = (markdown: string) => findUnsupportedMarkdown(markdown).length === 0
 
 const HANDWRITTEN = [
   "# Heading 1\n\n## Heading 2\n\nPlain paragraph.",
@@ -64,6 +65,9 @@ const HANDWRITTEN = [
   '<mark data-color="#fef9c3" style="background-color: #fef9c3; color: inherit">highlighted</mark> and <u>underlined</u>, H<sub>2</sub>O, x<sup>2</sup>',
   '<p style="text-align: center">Centered paragraph</p>',
   '<h2 style="text-align: right">Right heading</h2>',
+  "| Item | Detail |\n|:--|--:|\n| **Bold** | a \\| b |\n|  | [link](https://example.com) |",
+  ":::tip Try this\nA **bold** line.\n\n- one\n- two\n:::\n\nAfter the box.",
+  ":::warning\n| A | B |\n|---|---|\n| 1 | 2 |\n:::",
   "Typography -- quotes \"like this\" ... and (c)",
 ]
 

@@ -1,0 +1,47 @@
+// Lesson tables, close to how learners see them (inara-next's Markdown.tsx).
+.tiptap.ProseMirror {
+  --table-border-color: var(--tt-gray-light-a-200);
+
+  .dark & {
+    --table-border-color: var(--tt-gray-dark-a-200);
+  }
+
+  .tableWrapper {
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    position: relative;
+    min-width: 6rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--table-border-color);
+    text-align: start;
+    vertical-align: top;
+
+    > p {
+      margin: 0;
+    }
+  }
+
+  th {
+    color: #fff;
+    background: #4f46e5;
+    font-weight: 600;
+  }
+
+  .selectedCell::after {
+    position: absolute;
+    inset: 0;
+    background: var(--tt-brand-color-500);
+    opacity: 0.15;
+    content: "";
+    pointer-events: none;
+  }
+}

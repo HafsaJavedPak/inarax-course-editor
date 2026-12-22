@@ -15,26 +15,12 @@ import { AutoTextarea } from "@/components/lesson-editor/fields"
 import { useActiveEditor } from "@/components/lesson-editor/active-editor"
 import { useReadOnly } from "@/components/lesson-editor/read-only"
 import type { RichTextData } from "@/lib/lesson"
-
-/**
- * Markdown the visual editor can't round-trip: tables, ::: callouts, LaTeX,
- * and backslash escapes. Blocks containing these open in markdown mode so
- * saving never silently rewrites them.
- */
-const UNSUPPORTED_MARKDOWN: { label: string; pattern: RegExp }[] = [
-  { label: "tables", pattern: /^\s*\|.*\|\s*$/m },
-  { label: "callouts (:::)", pattern: /^\s*:::/m },
-  { label: "math", pattern: /\$[^$\n]+\$|\\\(|\\\[/ },
-]
-
-function findUnsupported(markdown: string) {
-  return UNSUPPORTED_MARKDOWN.filter(({ pattern }) => pattern.test(markdown)).map((u) => u.label)
-}
+import { findUnsupportedMarkdown } from "@/lib/visual-markdown"
 
 export function RichTextBlock({ data, onChange }: { data: RichTextData; onChange: (data: RichTextData) => void }) {
-  const unsupported = useMemo(() => findUnsupported(data.markdown), [data.markdown])
+  const unsupported = useMemo(() => findUnsupportedMarkdown(data.markdown), [data.markdown])
   const [mode, setMode] = useState<"visual" | "markdown">(() =>
-    findUnsupported(data.markdown).length > 0 ? "markdown" : "visual",
+    findUnsupportedMarkdown(data.markdown).length > 0 ? "markdown" : "visual",
   )
 
   return (
@@ -105,7 +91,6 @@ function VisualEditor({ markdown, onChange }: { markdown: string; onChange: (mar
         class: "simple-editor le-rich-text-editor",
       },
     },
-    onFocus: ({ editor }) => setActiveEditor(editor as Editor),
     // Only real document changes are edits. Tiptap also emits "update" for
     // other reasons (setEditable() below), and treating those as edits made
     // merely opening a lesson save it, overwriting anyone else's newer save.
@@ -135,5 +120,10 @@ function VisualEditor({ markdown, onChange }: { markdown: string; onChange: (mar
     editor.commands.setTextSelection({ from: Math.min(from, size), to: Math.min(to, size) })
   }, [editor, markdown])
 
-  return <EditorContent editor={editor} role="presentation" className="simple-editor-content" />
+  return (
+    // Not Tiptap's onFocus: that misses a callout box's title field, which should also switch the toolbar to this editor.
+    <div onFocusCapture={() => editor && setActiveEditor(editor)}>
+      <EditorContent editor={editor} role="presentation" className="simple-editor-content" />
+    </div>
+  )
 }

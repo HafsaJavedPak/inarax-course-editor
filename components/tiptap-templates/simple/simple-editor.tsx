@@ -26,6 +26,8 @@ import { Spacer } from "@/components/tiptap-ui-primitive/spacer"
 
 // --- Tiptap Node ---
 import { HorizontalRule } from "@/components/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension"
+import { CalloutNode } from "@/components/tiptap-node/callout-node"
+import { LessonTableNodes } from "@/components/tiptap-node/table-node"
 import "@/components/tiptap-node/blockquote-node/blockquote-node.scss"
 import "@/components/tiptap-node/code-block-node/code-block-node.scss"
 import "@/components/tiptap-node/horizontal-rule-node/horizontal-rule-node.scss"
@@ -33,9 +35,11 @@ import "@/components/tiptap-node/list-node/list-node.scss"
 import "@/components/tiptap-node/image-node/image-node.scss"
 import "@/components/tiptap-node/heading-node/heading-node.scss"
 import "@/components/tiptap-node/paragraph-node/paragraph-node.scss"
+import "@/components/tiptap-node/table-node/table-node.scss"
 
 // --- Tiptap Extension ---
 import {
+  LessonDocument,
   Markdown,
   MarkdownHeading,
   MarkdownImageUploadNode,
@@ -47,7 +51,9 @@ import { HeadingDropdownMenu } from "@/components/tiptap-ui/heading-dropdown-men
 import { ImageUploadButton } from "@/components/tiptap-ui/image-upload-button"
 import { ListDropdownMenu } from "@/components/tiptap-ui/list-dropdown-menu"
 import { BlockquoteButton } from "@/components/tiptap-ui/blockquote-button"
+import { CalloutDropdownMenu } from "@/components/tiptap-ui/callout-dropdown-menu"
 import { CodeBlockButton } from "@/components/tiptap-ui/code-block-button"
+import { TableDropdownMenu } from "@/components/tiptap-ui/table-dropdown-menu"
 import {
   ColorHighlightPopover,
   ColorHighlightPopoverContent,
@@ -90,6 +96,7 @@ export function createSimpleEditorExtensions({
 }: { placeholder?: string } = {}): Extensions {
   return [
     StarterKit.configure({
+      document: false,
       horizontalRule: false,
       paragraph: false,
       heading: false,
@@ -98,8 +105,11 @@ export function createSimpleEditorExtensions({
         enableClickSelection: true,
       },
     }),
+    LessonDocument,
     MarkdownParagraph,
     MarkdownHeading,
+    CalloutNode,
+    ...LessonTableNodes,
     HorizontalRule,
     TextAlign.configure({ types: ["heading", "paragraph"] }),
     TaskList,
@@ -160,6 +170,8 @@ const MainToolbarContent = ({
         />
         <BlockquoteButton />
         <CodeBlockButton />
+        <CalloutDropdownMenu modal={false} />
+        <TableDropdownMenu modal={false} />
       </ToolbarGroup>
 
       <ToolbarSeparator />
