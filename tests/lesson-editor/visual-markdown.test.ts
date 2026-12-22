@@ -60,6 +60,15 @@ const CASES: Record<string, string> = {
   "boxes back to back": ":::tip One\nFirst.\n:::\n\n:::note Two\nSecond.\n:::",
   "a box right after text": "Some text\n:::tip One\nFirst.\n:::\nMore text",
   "marks at the edges of cells": "| A | B |\n|---|---|\n| **bold** | *it* and **b \\| c** |\n| ~~x~~ | 1. not a list |",
+  "coloured words": "This is :color[blue]{blue}, :color[red]{.red} and :highlight[key idea]{pink}.",
+  "coloured words without a known colour": "A :color[word]{teal} and :highlight[another].",
+  "coloured words with other marks": ":color[**Bold and *red***]{red} then :color[a [link](https://example.com)]{green}s",
+  "a colour inside a highlight": ":highlight[a :color[b]{red} c]{yellow}",
+  "a colour right after a colon": "Key\\::color[value]{purple}",
+  "coloured words everywhere": "## A :color[heading]{blue}\n\n- :highlight[item]{green}\n\n| :color[A]{red} |\n| --- |\n| :highlight[b]{blue} |\n\n:::tip\nA :color[tip]{orange}.\n:::",
+  "placeholders in brackets": "Dear [name], welcome to [company].\n\n- [x](https://example.com) and [y]",
+  "brackets inside a link": "[the [name] page](https://example.com) and :color[your [name]]{blue}",
+  "prices": "From $5,000 to $15,000",
   "marks in a title": ":::project Step 1: the *big* one\nGo.\n:::",
 }
 
@@ -92,16 +101,56 @@ describe("what stays in markdown mode", () => {
     ["special ::: boxes", "- item\n  :::tip\n  Text\n  :::"],
     ["tables inside lists or quotes", "> | A | B |\n> |---|---|\n> | 1 | 2 |"],
     ["line breaks or images in table cells", "| A |\n|---|\n| one<br>two |"],
-    ["coloured words", "This is :color[blue]{blue}."],
-    ["coloured words", "A :highlight[key idea]{yellow}."],
+    ["coloured words it can't read", "Some :color[`code`]{blue}."],
+    ["coloured words it can't read", "A :highlight[key idea]{color=yellow}."],
+    ["coloured words it can't read", "A \\:color[literal]{blue}."],
+    ["coloured words it can't read", "Key::color[x]{blue}"],
     ["image tags", '::image{src="https://example.com/a.png" alt="A"}'],
     ["math", "Area is \\(a^2\\)."],
+    ["math", "Area is $$a^2$$."],
+    ["math", "\\[a^2\\]"],
   ])("%s: %j", (reason, markdown) => {
     expect(findUnsupportedMarkdown(markdown)).toContain(reason)
   })
 
   it("doesn't mistake code for tables or boxes", () => {
     expect(findUnsupportedMarkdown("```md\n:::listen\n| <br> |\n:color[x]{blue}\n```")).toEqual([])
+  })
+})
+
+describe("coloured words", () => {
+  const all = (content: string) => {
+    const editor = edit(content)
+    editor.commands.selectAll()
+    return editor
+  }
+
+  it("adds, changes and removes a colour and a highlight", () => {
+    const editor = all("**Hello**")
+    editor.commands.setTextColor("blue")
+    expect(getMarkdown(editor)).toBe(":color[**Hello**]{blue}")
+    editor.commands.setTextColor("red")
+    editor.commands.setHighlight({ color: "green" })
+    expect(getMarkdown(editor)).toBe(":highlight[:color[**Hello**]{red}]{green}")
+    editor.commands.unsetTextColor()
+    editor.commands.unsetHighlight()
+    expect(getMarkdown(editor)).toBe("**Hello**")
+  })
+
+  it("keeps a coloured word inside bold text both bold and coloured", () => {
+    expect(saved("**Bold :color[red]{red}s**")).toBe("**Bold** :color[**red**]{red}**s**")
+  })
+
+  it("keeps a colour readable right after a colon", () => {
+    const editor = edit("Key:value")
+    editor.commands.setTextSelection({ from: 5, to: 10 })
+    editor.commands.setTextColor("green")
+    expect(getMarkdown(editor)).toBe("Key\\::color[value]{green}")
+  })
+
+  it("turns highlights saved as HTML into ones learners can see", () => {
+    const html = '<mark data-color="var(--tt-color-highlight-purple)" style="background-color: var(--tt-color-highlight-purple); color: inherit">old</mark>'
+    expect(saved(`An ${html} one`)).toBe("An :highlight[old]{pink} one")
   })
 })
 

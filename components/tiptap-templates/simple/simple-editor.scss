@@ -54,6 +54,18 @@ body,
   font-family: "DM Sans", sans-serif;
 }
 
+// As learners see them (inara-next's Markdown.tsx).
+.tiptap.ProseMirror .text-color {
+  font-weight: 600;
+}
+
+.tiptap.ProseMirror mark {
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  color: inherit;
+  box-decoration-break: clone;
+}
+
 .simple-editor-wrapper {
   width: 100vw;
   height: 100vh;

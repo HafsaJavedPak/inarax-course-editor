@@ -9,7 +9,6 @@ import { Image } from "@tiptap/extension-image"
 import { TaskItem, TaskList } from "@tiptap/extension-list"
 import { TextAlign } from "@tiptap/extension-text-align"
 import { Typography } from "@tiptap/extension-typography"
-import { Highlight } from "@tiptap/extension-highlight"
 import { Subscript } from "@tiptap/extension-subscript"
 import { Superscript } from "@tiptap/extension-superscript"
 import { FindAndReplace } from "@tiptap/extension-find-and-replace"
@@ -44,7 +43,10 @@ import {
   MarkdownHeading,
   MarkdownImageUploadNode,
   MarkdownParagraph,
+  MarkdownText,
 } from "@/components/tiptap-extension/markdown-extension"
+
+import { LessonHighlight, TextColor } from "@/components/tiptap-extension/text-style-extension"
 
 // --- Tiptap UI ---
 import { HeadingDropdownMenu } from "@/components/tiptap-ui/heading-dropdown-menu"
@@ -55,17 +57,13 @@ import { CalloutDropdownMenu } from "@/components/tiptap-ui/callout-dropdown-men
 import { CodeBlockButton } from "@/components/tiptap-ui/code-block-button"
 import { TableDropdownMenu } from "@/components/tiptap-ui/table-dropdown-menu"
 import {
-  ColorHighlightPopover,
-  ColorHighlightPopoverContent,
-  ColorHighlightPopoverButton,
-} from "@/components/tiptap-ui/color-highlight-popover"
-import {
   LinkPopover,
   LinkContent,
   LinkButton,
 } from "@/components/tiptap-ui/link-popover"
 import { MarkButton } from "@/components/tiptap-ui/mark-button"
 import { TextAlignButton } from "@/components/tiptap-ui/text-align-button"
+import { TextStyleDropdownMenu } from "@/components/tiptap-ui/text-style-dropdown-menu"
 import { UndoRedoButton } from "@/components/tiptap-ui/undo-redo-button"
 import {
   SearchAndReplace,
@@ -74,7 +72,6 @@ import {
 
 // --- Icons ---
 import { ArrowLeftIcon } from "@/components/tiptap-icons/arrow-left-icon"
-import { HighlighterIcon } from "@/components/tiptap-icons/highlighter-icon"
 import { LinkIcon } from "@/components/tiptap-icons/link-icon"
 
 // --- Hooks ---
@@ -100,12 +97,14 @@ export function createSimpleEditorExtensions({
       horizontalRule: false,
       paragraph: false,
       heading: false,
+      text: false,
       link: {
         openOnClick: false,
         enableClickSelection: true,
       },
     }),
     LessonDocument,
+    MarkdownText,
     MarkdownParagraph,
     MarkdownHeading,
     CalloutNode,
@@ -114,7 +113,8 @@ export function createSimpleEditorExtensions({
     TextAlign.configure({ types: ["heading", "paragraph"] }),
     TaskList,
     TaskItem.configure({ nested: true }),
-    Highlight.configure({ multicolor: true }),
+    LessonHighlight, // before TextColor, so a highlight with a coloured word in it stays one highlight
+    TextColor,
     Image,
     Typography,
     Superscript,
@@ -137,14 +137,12 @@ export function createSimpleEditorExtensions({
 }
 
 const MainToolbarContent = ({
-  onHighlighterClick,
   onLinkClick,
   onSearchAndReplaceClick,
   isSearchAndReplaceOpen,
   searchAndReplaceButtonRef,
   isMobile,
 }: {
-  onHighlighterClick: () => void
   onLinkClick: () => void
   onSearchAndReplaceClick: () => void
   isSearchAndReplaceOpen: boolean
@@ -182,11 +180,7 @@ const MainToolbarContent = ({
         <MarkButton type="strike" />
         <MarkButton type="code" />
         <MarkButton type="underline" />
-        {!isMobile ? (
-          <ColorHighlightPopover />
-        ) : (
-          <ColorHighlightPopoverButton onClick={onHighlighterClick} />
-        )}
+        <TextStyleDropdownMenu modal={false} />
         {!isMobile ? <LinkPopover /> : <LinkButton onClick={onLinkClick} />}
       </ToolbarGroup>
 
@@ -228,32 +222,18 @@ const MainToolbarContent = ({
   )
 }
 
-const MobileToolbarContent = ({
-  type,
-  onBack,
-}: {
-  type: "highlighter" | "link"
-  onBack: () => void
-}) => (
+const MobileLinkToolbarContent = ({ onBack }: { onBack: () => void }) => (
   <>
     <ToolbarGroup>
       <Button variant="ghost" onClick={onBack}>
         <ArrowLeftIcon className="tiptap-button-icon" />
-        {type === "highlighter" ? (
-          <HighlighterIcon className="tiptap-button-icon" />
-        ) : (
-          <LinkIcon className="tiptap-button-icon" />
-        )}
+        <LinkIcon className="tiptap-button-icon" />
       </Button>
     </ToolbarGroup>
 
     <ToolbarSeparator />
 
-    {type === "highlighter" ? (
-      <ColorHighlightPopoverContent />
-    ) : (
-      <LinkContent />
-    )}
+    <LinkContent />
   </>
 )
 
@@ -263,9 +243,7 @@ const MobileToolbarContent = ({
  */
 export function SimpleEditorToolbar() {
   const isMobile = useIsBreakpoint()
-  const [mobileView, setMobileView] = useState<"main" | "highlighter" | "link">(
-    "main"
-  )
+  const [mobileView, setMobileView] = useState<"main" | "link">("main")
   const [isSearchAndReplaceOpen, setIsSearchAndReplaceOpen] = useState(false)
   const searchAndReplaceButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -299,7 +277,6 @@ export function SimpleEditorToolbar() {
       <Toolbar className="simple-editor-toolbar">
         {mobileView === "main" ? (
           <MainToolbarContent
-            onHighlighterClick={() => setMobileView("highlighter")}
             onLinkClick={() => setMobileView("link")}
             onSearchAndReplaceClick={toggleSearchAndReplace}
             isSearchAndReplaceOpen={isSearchAndReplaceOpen}
@@ -307,10 +284,7 @@ export function SimpleEditorToolbar() {
             isMobile={isMobile}
           />
         ) : (
-          <MobileToolbarContent
-            type={mobileView === "highlighter" ? "highlighter" : "link"}
-            onBack={() => setMobileView("main")}
-          />
+          <MobileLinkToolbarContent onBack={() => setMobileView("main")} />
         )}
       </Toolbar>
 

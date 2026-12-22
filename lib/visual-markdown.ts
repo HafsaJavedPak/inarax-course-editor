@@ -3,6 +3,7 @@
 // silently rewrites them.
 
 import { isCalloutClosing, parseCalloutOpening } from "@/lib/callouts"
+import { canEditTextStyles } from "@/lib/text-styles"
 
 /** Blanks fenced code, so its contents are never mistaken for tables or boxes. */
 function withoutFences(markdown: string): string[] {
@@ -43,8 +44,9 @@ export function findUnsupportedMarkdown(markdown: string): string[] {
   if (rows.some((row) => !row.startsWith("|"))) found.push("tables inside lists or quotes")
   if (rows.some((row) => /<br|!\[/i.test(row))) found.push("line breaks or images in table cells")
   if (!hasOnlyKnownCallouts(lines)) found.push("special ::: boxes")
-  if (/:(?:color|highlight)\[/.test(text)) found.push("coloured words")
+  if (!canEditTextStyles(text)) found.push("coloured words it can't read")
   if (/:image[[{]/.test(text)) found.push("image tags")
-  if (/\$[^$\n]+\$|\\\(|\\\[/.test(text)) found.push("math")
+  // As the player reads lessons: a single $ is money, not maths.
+  if (/\$\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/.test(text)) found.push("math")
   return found
 }

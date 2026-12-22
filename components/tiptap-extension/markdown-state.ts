@@ -7,6 +7,8 @@ export type MarkdownSerializerState = {
   readonly options: unknown
   out: string
   write(content: string): void
+  /** Writes text, escaped so markdown reads it literally. */
+  text(content: string): void
   repeat(content: string, count: number): string
   renderInline(node: PMNode, fromBlockStart?: boolean): void
   renderContent(node: PMNode): void
