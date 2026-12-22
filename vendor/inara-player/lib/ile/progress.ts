@@ -1,8 +1,9 @@
-// Copied from inara-next lib/ile/progress.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/progress.ts @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import type { LessonBlock, LessonContent, LessonSection } from "@/vendor/inara-player/lib/lesson-content/schema";
 import { isInteractiveBlock } from "@/vendor/inara-player/lib/ile/block-meta";
+import { isPythonExercise } from "@/vendor/inara-player/lib/ile/python-exercise";
 
 /**
  * Blocks the learner must finish before "Continue" unlocks. Tabs and the vertical roadmap are
@@ -11,6 +12,8 @@ import { isInteractiveBlock } from "@/vendor/inara-player/lib/ile/block-meta";
  * The filter comparison, the meaning map and tap-to-reveal tiles are optional for the same reason.
  */
 export function isRequiredBlock(block: LessonBlock): boolean {
+  // A Python block is optional practice unless it has tests: then it is an exercise to pass or skip.
+  if (block.type === "python_repl") return isPythonExercise(block);
   if (!isInteractiveBlock(block.type)) return false;
   if (block.type === "vertical_roadmap" || block.type === "filter_compare" || block.type === "meaning_map" || block.type === "tile_reveal")
     return false;

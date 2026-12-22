@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/InteractiveLessonRunner.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/InteractiveLessonRunner.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import BlockRenderer from "@/vendor/inara-player/components/ile/BlockRenderer";
@@ -76,7 +76,14 @@ export default function InteractiveLessonRunner({
       <LockReplayDialog />
       <NewSectionsDialog />
 
-      <div className="mx-auto w-full max-w-[44rem]">
+      {/* A notebook gets more room: code lines are long, and the cells carry a run gutter. */}
+      <div
+        className={`mx-auto w-full ${
+          currentSection.blocks.some((b) => b.type === "python_repl" && b.data.mode === "notebook")
+            ? "max-w-[56rem]"
+            : "max-w-[44rem]"
+        }`}
+      >
         {sectionIndex === 0 && hasLessonIntro(content) ? (
           <LessonIntro content={content} lessonTitle={lessonTitle} moduleTitle={moduleTitle} />
         ) : null}

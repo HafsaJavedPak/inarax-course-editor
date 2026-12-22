@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/PythonCodeEditor.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/PythonCodeEditor.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -19,36 +19,53 @@ const theme = EditorView.theme({
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 6px 0 10px" },
 });
 
+// A locked cell: greyer, so it reads as given rather than something to edit.
+const lockedTheme = EditorView.theme({ "&": { backgroundColor: "#f1f5f9" } });
+
+export type CodeEditorHandle = { focus: () => void };
+
 /**
  * A small CodeMirror editor for Python. `value` is followed when it changes from outside (Reset),
- * otherwise the editor owns the text and reports edits through `onChange`. Shift+Enter or
- * Ctrl/Cmd+Enter calls `onRun`; the first focus calls `onFocus` (used to start loading Python).
+ * otherwise the editor owns the text and reports edits through `onChange`. Ctrl/Cmd+Enter calls
+ * `onRun`; Shift+Enter calls `onRunAndAdvance` (a notebook runs the cell and moves to the next),
+ * else `onRun`. The first focus calls `onFocus` (used to start loading Python). `readOnly` can't be
+ * typed in but still runs; it is fixed for the editor's life.
  */
 export default function PythonCodeEditor({
   value,
   onChange,
   onRun,
+  onRunAndAdvance,
   onFocus,
   label,
+  readOnly = false,
+  handle,
 }: {
   value: string;
   onChange: (value: string) => void;
   onRun: () => void;
+  onRunAndAdvance?: () => void;
   onFocus?: () => void;
   label: string;
+  readOnly?: boolean;
+  handle?: (h: CodeEditorHandle | null) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   // Latest callbacks, so the editor is built once and never goes stale.
-  const callbacks = useRef({ onChange, onRun, onFocus });
+  const callbacks = useRef({ onChange, onRun, onRunAndAdvance, onFocus, handle });
   useLayoutEffect(() => {
-    callbacks.current = { onChange, onRun, onFocus };
+    callbacks.current = { onChange, onRun, onRunAndAdvance, onFocus, handle };
   });
 
   useEffect(() => {
     if (!host.current) return;
     const run = () => {
       callbacks.current.onRun();
+      return true;
+    };
+    const runAndAdvance = () => {
+      (callbacks.current.onRunAndAdvance ?? callbacks.current.onRun)();
       return true;
     };
     const editor = new EditorView({
@@ -64,7 +81,8 @@ export default function PythonCodeEditor({
           python(),
           syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           EditorView.lineWrapping,
-          keymap.of([{ key: "Shift-Enter", run }, { key: "Mod-Enter", run }, indentWithTab, ...defaultKeymap, ...historyKeymap]),
+          ...(readOnly ? [EditorState.readOnly.of(true), lockedTheme] : []),
+          keymap.of([{ key: "Shift-Enter", run: runAndAdvance }, { key: "Mod-Enter", run }, indentWithTab, ...defaultKeymap, ...historyKeymap]),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) callbacks.current.onChange(update.state.doc.toString());
           }),
@@ -75,7 +93,10 @@ export default function PythonCodeEditor({
       }),
     });
     view.current = editor;
+    const report = callbacks.current.handle;
+    report?.({ focus: () => editor.focus() });
     return () => {
+      report?.(null);
       editor.destroy();
       view.current = null;
     };

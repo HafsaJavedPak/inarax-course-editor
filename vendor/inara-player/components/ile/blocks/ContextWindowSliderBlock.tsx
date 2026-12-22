@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/ContextWindowSliderBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/ContextWindowSliderBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useState } from "react";
@@ -64,7 +64,7 @@ export default function ContextWindowSliderBlock({ block }: { block: ContextWind
         />
       </label>
 
-      <ol className="flex flex-col gap-2" aria-label={t("blockContextWindow")}>
+      <ol className="!m-0 flex list-none flex-col !p-0 gap-2" aria-label={t("blockContextWindow")}>
         {messages.map((msg, index) => {
           const inWindow = isMessageInWindow(index, windowSize, messages.length);
           const isOldestInWindow = inWindow && index === start;

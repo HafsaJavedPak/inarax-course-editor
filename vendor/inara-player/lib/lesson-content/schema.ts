@@ -1,4 +1,4 @@
-// Copied from inara-next lib/lesson-content/schema.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/lesson-content/schema.ts @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**
@@ -1225,13 +1225,34 @@ const MeaningMapBlock = BaseBlock.extend({
  *   starts from a clean slate.
  * - `notebook`: `cells` in order, text (Markdown) and code, sharing one Python session, so a later
  *   cell can use what an earlier one defined; the learner runs cells one by one or all at once.
- * Nothing downloads until the learner first clicks into the code or presses Run. Optional practice:
- * no points, never gates.
+ * Nothing downloads until the learner first clicks into the code or presses Run.
+ *
+ * Without `tests` it is optional practice: no points, never gates. With `tests` it is an EXERCISE
+ * (`isPythonExercise`): "Check my code" runs the learner's code from the top in a fresh session,
+ * then each test in what it left behind; the block is done once every test passes, or once the
+ * learner skips after `checks_before_skip` failed checks (0 points). Points shrink with each extra
+ * check (lib/ile/python-exercise.ts). Tests run in the learner's browser, so a pass is
+ * client-asserted, like a graded block's attempt count.
  */
 const PythonNotebookCell = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text"), text: z.string().trim().min(1) }),
-  z.object({ kind: z.literal("code"), code: z.string().max(10000) }),
+  z.object({
+    kind: z.literal("code"),
+    code: z.string().max(10000),
+    /** Learners can run the cell but not edit it (setup code, sample data the tests rely on). */
+    locked: z.boolean().optional(),
+  }),
 ]);
+
+/**
+ * One check on the learner's code. `code` runs after the learner's code, in the variables it left
+ * behind (plus `printed`, everything the learner's code printed); the check fails if it raises.
+ * An `assert` message is what the learner sees, e.g. `assert total(3, 4) == 7, "total(3, 4) should give 7"`.
+ */
+const PythonTest = z.object({
+  name: z.string().trim().min(1).max(200),
+  code: z.string().trim().min(1).max(5000),
+});
 
 const PythonReplBlock = BaseBlock.extend({
   type: z.literal("python_repl"),
@@ -1243,6 +1264,14 @@ const PythonReplBlock = BaseBlock.extend({
       code: z.string().max(10000).default(""),
       /** Notebook mode's cells. */
       cells: z.array(PythonNotebookCell).max(30).default([]),
+      /** Any test makes the block an exercise the learner must pass (or skip) to continue. */
+      tests: z.array(PythonTest).max(20).default([]),
+      /** An exercise's points when it passes on the first check. */
+      points: z.number().int().nonnegative().max(1000).default(20),
+      /** Failed checks before "Skip for now" appears. */
+      checks_before_skip: z.number().int().min(1).max(20).default(3),
+      /** Shown after the learner skips (and in print), as one way to solve it. */
+      solution: z.string().max(20000).optional(),
     })
     .superRefine((data, ctx) => {
       if (data.mode === "notebook" && !data.cells.some((cell) => cell.kind === "code")) {

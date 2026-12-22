@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/QuickQuestionBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/QuickQuestionBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useState } from "react";
@@ -62,7 +62,7 @@ export default function QuickQuestionBlock({ block }: { block: QuickQuestion }) 
               onClick={() => pick(o.id)}
               disabled={answered}
               aria-pressed={isPicked}
-              className={`flex items-center gap-3 rounded-xl border-[1.5px] px-4 py-3 text-start text-ile-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+              className={`flex flex-wrap items-center gap-3 rounded-xl border-[1.5px] px-4 py-3 sm:flex-nowrap text-start text-ile-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                 isRight
                   ? "border-emerald-500 bg-emerald-50 text-emerald-900"
                   : isWrongPick
@@ -82,14 +82,14 @@ export default function QuickQuestionBlock({ block }: { block: QuickQuestion }) 
               >
                 {isRight ? <Check className="h-4 w-4" /> : String.fromCharCode(65 + i)}
               </span>
-              <span className="flex-1">
+              <span className="min-w-0 flex-1">
                 {o.label}
                 {printMode && o.feedback ? (
                   <span className="mt-1 block text-ile-text text-slate-600">{o.feedback}</span>
                 ) : null}
               </span>
-              {isRight ? <span className="text-ile-small font-semibold text-emerald-700">{t("quickRightAnswer")}</span> : null}
-              {isPicked && !isRight ? <span className="text-ile-small font-semibold text-slate-500">{t("quickYourPick")}</span> : null}
+              {isRight ? <span className="w-full ps-10 text-ile-small font-semibold text-emerald-700 sm:w-auto sm:ps-0">{t("quickRightAnswer")}</span> : null}
+              {isPicked && !isRight ? <span className="w-full ps-10 text-ile-small font-semibold text-slate-500 sm:w-auto sm:ps-0">{t("quickYourPick")}</span> : null}
             </button>
           );
         })}

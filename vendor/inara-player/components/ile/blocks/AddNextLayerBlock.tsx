@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/AddNextLayerBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/AddNextLayerBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
@@ -79,7 +79,7 @@ export default function AddNextLayerBlock({
     <BlockCard kind="add_next_layer" points={t("ptsTotal", { points: EXPLORE_POINTS })} hint={t("addLayerHint")} complete={complete}>
       <div className={printMode ? "flex flex-col gap-5" : "grid gap-5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-start"}>
         {/* The stack, foundation at the bottom. Empty dashed slots show how many layers are still to come. */}
-        <ol className={`flex flex-col-reverse gap-1.5 ${printMode ? "mx-auto w-full max-w-sm" : ""}`} aria-label={t("blockBuildUp")}>
+        <ol className={`!my-0 flex list-none flex-col-reverse gap-1.5 !p-0 ${printMode ? "!mx-auto w-full max-w-sm" : "!mx-0"}`} aria-label={t("blockBuildUp")}>
           {layers.map((l, i) => {
             if (i >= shown) {
               return (

@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/TokenizerPlaygroundBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/TokenizerPlaygroundBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useState } from "react";
@@ -50,8 +50,8 @@ function ExampleSplit({ example }: { example: TokenizerBlock["data"]["examples"]
             ["tokens", stats.tokens, t("tokenizerTokens")],
           ] as const
         ).map(([key, value, label]) => (
-          <div key={key} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center">
-            <dt className="text-ile-small font-semibold uppercase tracking-wide text-slate-400">{label}</dt>
+          <div key={key} className="rounded-xl border border-slate-200 bg-white px-1 py-2 text-center sm:px-3">
+            <dt className="text-ile-small font-semibold text-slate-400 sm:uppercase sm:tracking-wide">{label}</dt>
             <dd className="font-heading text-xl font-bold tabular-nums text-slate-900">{value}</dd>
           </div>
         ))}

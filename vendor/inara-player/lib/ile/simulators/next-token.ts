@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/simulators/next-token.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/simulators/next-token.ts @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**

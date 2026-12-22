@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/McqBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/McqBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useState } from "react";
@@ -40,6 +40,13 @@ export default function McqBlock({ block }: { block: Extract<LessonBlock, { type
   const current = picks(selected);
 
   const wrongNow = checked && !complete && !sameSet(current, correct);
+  // Select-all where every pick is right but some are missing: every pick shows a green tick, so
+  // "some are wrong" would contradict the screen (a learner reported it as not accepting right answers).
+  const wrongMessage = !multi
+    ? "mcqWrong"
+    : current.every((i) => correct.includes(i))
+      ? "mcqMultiMissing"
+      : "mcqMultiWrong";
 
   // What was actually earned (full on first try, reduced after a retry or a hint).
   const resolvedAttempts = storedResult?.attempts ?? (wrongTries + 1);
@@ -200,7 +207,7 @@ export default function McqBlock({ block }: { block: Extract<LessonBlock, { type
           {t("submitAnswer")}
         </BlockButton>
       ) : null}
-      {wrongNow ? <BlockFeedback tone="warn">{t(multi ? "mcqMultiWrong" : "mcqWrong")}</BlockFeedback> : null}
+      {wrongNow ? <BlockFeedback tone="warn">{t(wrongMessage)}</BlockFeedback> : null}
       {complete && block.data.explanation ? (
         <BlockFeedback tone="good">{block.data.explanation}</BlockFeedback>
       ) : null}

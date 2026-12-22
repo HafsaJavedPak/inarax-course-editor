@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/strings.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/strings.ts @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { normalizeLessonLanguage, type LessonLanguage } from "@/vendor/inara-player/lib/lesson-language";
@@ -111,9 +111,15 @@ const STRINGS = {
   // Multiple choice
   submitAnswer: { English: "Submit answer", Arabic: "إرسال الإجابة" },
   mcqWrong: { English: "Not quite. Pick another option and submit again.", Arabic: "إجابة غير صحيحة. اختر إجابة أخرى وأرسلها مرة أخرى." },
+  /** Select-all: at least one pick is wrong. */
   mcqMultiWrong: {
-    English: "Not quite. Pick the correct ones only and submit again.",
-    Arabic: "ليست كل اختياراتك صحيحة. اختر الإجابات الصحيحة فقط وأرسلها مرة أخرى.",
+    English: "Not quite. Some of your picks are wrong. Change them and submit again.",
+    Arabic: "ليست كل اختياراتك صحيحة. غيّر الخاطئة منها وأرسلها مرة أخرى.",
+  },
+  /** Select-all: every pick is right, but some right answers are not picked yet. */
+  mcqMultiMissing: {
+    English: "Your picks are right, but there are more correct answers. Find them and submit again.",
+    Arabic: "اختياراتك صحيحة، لكن هناك إجابات صحيحة أخرى. اخترها وأرسلها مرة أخرى.",
   },
   mcqHint: { English: "Choose the correct answer.", Arabic: "اختر الإجابة الصحيحة." },
   mcqHintMulti: { English: "Choose all the correct answers.", Arabic: "اختر كل الإجابات الصحيحة." },
@@ -438,6 +444,38 @@ const STRINGS = {
   pythonFirstLoad: { English: "The first time can take a little while to open.", Arabic: "قد يستغرق الفتح بعض الوقت في المرة الأولى." },
   pythonLoading: { English: "Loading Python…", Arabic: "جارٍ تحميل Python…" },
   pythonEditor: { English: "Python editor", Arabic: "محرر Python" },
+  pythonAddCell: { English: "Add code cell", Arabic: "إضافة خلية كود" },
+  pythonDeleteCell: { English: "Delete this cell", Arabic: "حذف هذه الخلية" },
+  pythonLocked: { English: "Read only", Arabic: "للقراءة فقط" },
+
+  // Python exercise (python_repl with tests).
+  blockPythonExercise: { English: "Coding exercise", Arabic: "تمرين برمجي" },
+  pythonExerciseHint: {
+    English: "Write your code, run it to try it out, then press Check my code.",
+    Arabic: "اكتب الكود وشغّله لتجربته، ثم اضغط «تحقّق من الكود».",
+  },
+  pythonCheck: { English: "Check my code", Arabic: "تحقّق من الكود" },
+  pythonChecking: { English: "Checking…", Arabic: "جارٍ التحقّق…" },
+  pythonAllPassed: { English: "All checks passed. You can continue.", Arabic: "نجحت جميع الاختبارات. يمكنك المتابعة." },
+  pythonSomePassed: {
+    English: "{passed} of {total} checks passed. Fix the ones marked ✗ and check again.",
+    Arabic: "نجح {passed} من {total} اختبارات. أصلح المعلَّمة بـ ✗ وتحقّق مرة أخرى.",
+  },
+  pythonCheckError: {
+    English: "Your code hit an error before the checks could run.",
+    Arabic: "حدث خطأ في الكود قبل أن تبدأ الاختبارات.",
+  },
+  pythonCheckTimeout: {
+    English: "Your code took too long to finish. Look for a loop that never ends.",
+    Arabic: "استغرق الكود وقتًا طويلًا جدًا. ابحث عن حلقة لا تنتهي.",
+  },
+  pythonSkip: { English: "Skip for now", Arabic: "تخطَّ الآن" },
+  pythonSkipNote: {
+    English: "You can move on without the points for this exercise.",
+    Arabic: "يمكنك المتابعة دون نقاط هذا التمرين.",
+  },
+  pythonSolution: { English: "Here's one way to solve it:", Arabic: "إليك إحدى طرق الحل:" },
+  pythonPassToContinue: { English: "Pass the checks, or skip, to continue.", Arabic: "اجتز الاختبارات، أو تخطَّ التمرين، للمتابعة." },
 
   // Meaning map (meaning_map).
   mapHint: { English: "Tap a word to see its nearest neighbours.", Arabic: "اضغط على كلمة لترى أقرب الكلمات إليها." },

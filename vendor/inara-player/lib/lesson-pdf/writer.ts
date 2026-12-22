@@ -1,4 +1,4 @@
-// Copied from inara-next lib/lesson-pdf/writer.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/lesson-pdf/writer.ts @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**
@@ -15,6 +15,7 @@
 
 import type { jsPDF } from "jspdf";
 import type { InlineRun, ListItem, MdNode } from "./markdown";
+import { applyExactHelveticaWidths } from "./font-metrics";
 
 export type RGB = readonly [number, number, number];
 
@@ -99,6 +100,7 @@ export class PdfWriter {
 
   constructor(doc: jsPDF, opts: WriterOptions = {}) {
     this.doc = doc;
+    applyExactHelveticaWidths(doc);
     this.pageWidth = doc.internal.pageSize.getWidth();
     this.pageHeight = doc.internal.pageSize.getHeight();
     this.marginX = opts.marginX ?? 17;

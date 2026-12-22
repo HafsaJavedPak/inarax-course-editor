@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/MeaningMapBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/MeaningMapBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useMemo, useState } from "react";
@@ -87,7 +87,7 @@ export default function MeaningMapBlock({ block }: { block: MeaningMap }) {
       ) : null}
       <figure className="!mx-0 !mb-0 flex flex-col gap-2">
         <div
-          className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/60 sm:aspect-[16/10]"
+          className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/60 sm:aspect-[16/10]"
           style={{ backgroundImage: "radial-gradient(rgba(99,102,241,0.16) 1px, transparent 1px)", backgroundSize: "20px 20px" }}
         >
           {/* Lines from the tapped word to its neighbours, drawn under the chips. */}

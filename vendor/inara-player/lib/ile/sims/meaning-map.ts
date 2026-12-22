@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/sims/meaning-map.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/sims/meaning-map.ts @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**
@@ -37,8 +37,8 @@ const CENTRES: Record<number, { x: number; y: number }[]> = {
 
 /**
  * Fixed fallback shapes for a group of 2, 3 or 4 words (offsets in %), used only if the random
- * scatter can't produce a clean layout. Any two words less than 17% apart across are at least
- * 7% apart down, so chips don't collide even on a narrow screen.
+ * scatter can't produce a clean layout. Any two words are at least 7% apart down, so chips don't
+ * collide even on a narrow screen.
  */
 const SHAPES: Record<number, { x: number; y: number }[]> = {
   2: [
@@ -77,26 +77,66 @@ function hash(text: string): number {
   return h >>> 0;
 }
 
-/** Chips this close across must be at least this far apart down, or they overlap on a phone. */
+/** Words of one group this close across must be at least this far apart down. */
 const MIN_ACROSS = 17;
-const MIN_DOWN = 9;
+const MIN_DOWN = 7;
 const SPREAD_X = 10.5;
-const SPREAD_Y = 11;
+const SPREAD_Y = 13;
+/** Highest a group's name can sit without the map's top edge cutting it. */
+const LABEL_MIN_Y = 4;
+
+/** The map's size in px on a small phone and on a desktop, with the size of a word's chip there. */
+const SCREENS = [
+  { width: 280, height: 420, chipPadding: 20, chipHeight: 28 },
+  { width: 600, height: 375, chipPadding: 24, chipHeight: 32 },
+] as const;
+const PHONE = SCREENS[0];
+const CHIP_LETTER_PX = 8;
+const LABEL_LETTER_PX = 11;
+
+type Spot = { label: string; x: number; y: number };
+
+const chipWidth = (label: string, screen: (typeof SCREENS)[number]) => label.length * CHIP_LETTER_PX + screen.chipPadding;
+
+/** True when two words' chips would touch on a phone or on a desktop. */
+export function chipsOverlap(a: Spot, b: Spot): boolean {
+  return SCREENS.some(
+    (screen) =>
+      (Math.abs(a.x - b.x) / 100) * screen.width < (chipWidth(a.label, screen) + chipWidth(b.label, screen)) / 2 &&
+      (Math.abs(a.y - b.y) / 100) * screen.height < screen.chipHeight,
+  );
+}
+
+/** Moves a centre in from the left or right edge so something `widthPx` wide isn't cut off on a phone. */
+function keepInside(x: number, widthPx: number): number {
+  const half = Math.min(50, ((widthPx / 2 + 4) / PHONE.width) * 100);
+  return Math.min(100 - half, Math.max(half, x));
+}
 
 /**
- * A random scatter of `count` words around (0, 0), no two of them overlapping. Returns null
- * if the random draws couldn't fit them, so the caller can fall back to a fixed shape.
+ * A random scatter of a group's words around its centre, no two of them overlapping. Returns
+ * null if the random draws couldn't fit them, so the caller can fall back to a fixed shape.
  */
-function scatter(count: number, random: () => number): { x: number; y: number }[] | null {
+function scatter(labels: string[], centre: { x: number; y: number }, random: () => number): Spot[] | null {
   for (let attempt = 0; attempt < 200; attempt++) {
-    const points: { x: number; y: number }[] = [];
-    for (let i = 0; i < count; i++) {
-      for (let tries = 0; tries < 40 && points.length === i; tries++) {
-        const p = { x: (random() * 2 - 1) * SPREAD_X, y: (random() * 2 - 1) * SPREAD_Y };
-        if (points.every((q) => Math.abs(p.x - q.x) >= MIN_ACROSS || Math.abs(p.y - q.y) >= MIN_DOWN)) points.push(p);
+    const spots: Spot[] = [];
+    for (const label of labels) {
+      const before = spots.length;
+      for (let tries = 0; tries < 40 && spots.length === before; tries++) {
+        const spot = {
+          label,
+          x: keepInside(centre.x + (random() * 2 - 1) * SPREAD_X, chipWidth(label, PHONE)),
+          y: centre.y + (random() * 2 - 1) * SPREAD_Y,
+        };
+        const clear = spots.every(
+          (other) =>
+            (Math.abs(spot.x - other.x) >= MIN_ACROSS || Math.abs(spot.y - other.y) >= MIN_DOWN) && !chipsOverlap(spot, other),
+        );
+        if (clear) spots.push(spot);
       }
+      if (spots.length === before) break;
     }
-    if (points.length === count) return points;
+    if (spots.length === labels.length) return spots;
   }
   return null;
 }
@@ -109,31 +149,41 @@ function place(groups: MapGroup[], words: MapWordInput[], salt: number, random: 
     const base = centres[gi] ?? centres[centres.length - 1];
     const members = words.filter((w) => w.group_id === group.id).slice(0, MAX_WORDS_PER_GROUP);
     const rng = seededRandom(hash(`${group.id}|${members.map((m) => m.id).join(",")}|${salt}`));
-    const shape =
-      (random ? scatter(members.length, rng) : null) ??
-      (SHAPES[Math.max(members.length, 2)] ?? SHAPES[4]).map((p) => ({ x: gi % 2 === 1 ? -p.x : p.x, y: p.y }));
     // Nudge each group's centre a little too, so the clusters don't sit on a perfect grid.
     const c = random ? { x: base.x + (rng() - 0.5) * 6, y: base.y + (rng() - 0.5) * 6 } : base;
-    members.forEach((w, i) => placed.push({ ...w, x: c.x + shape[i].x, y: c.y + shape[i].y }));
-    const top = Math.min(...members.map((_, i) => shape[i].y));
-    labels.push({ ...group, x: c.x, y: c.y + top - 7 });
+    const spots =
+      (random ? scatter(members.map((m) => m.label), c, rng) : null) ??
+      (SHAPES[Math.max(members.length, 2)] ?? SHAPES[4])
+        .slice(0, members.length)
+        .map((p, i) => ({
+          x: keepInside(c.x + (gi % 2 === 1 ? -p.x : p.x), chipWidth(members[i].label, PHONE)),
+          y: c.y + p.y,
+        }));
+    members.forEach((w, i) => placed.push({ ...w, x: spots[i].x, y: spots[i].y }));
+    const top = Math.min(...spots.map((spot) => spot.y));
+    labels.push({ ...group, x: keepInside(c.x, group.label.length * LABEL_LETTER_PX), y: Math.max(LABEL_MIN_Y, top - 7) });
   });
   return { words: placed, labels };
 }
 
+const LAYOUT_TRIES = 60;
+
 /**
  * Lays the map out automatically: each group gets its own random scatter (seeded by its words,
- * so it is the same on every visit), redrawn until every group sits clearly apart. If that
- * somehow never happens, it falls back to fixed shapes, which are always apart.
+ * so it is the same on every visit), redrawn until every group sits clearly apart and no two
+ * words touch. When long words make that impossible it keeps the draw with the fewest touching,
+ * and if the groups never come apart it falls back to fixed shapes, which always are.
  */
 export function layoutMap(groups: MapGroup[], words: MapWordInput[]): { words: MapWord[]; labels: MapLabel[] } {
-  for (let salt = 0; salt < 30; salt++) {
+  let best: { layout: ReturnType<typeof place>; overlaps: number } | null = null;
+  for (let salt = 0; salt < LAYOUT_TRIES; salt++) {
     const layout = place(groups, words, salt, true);
-    if (groupsAreSeparated(layout.words) && layout.words.every((w) => w.x > 3 && w.x < 97 && w.y > 4 && w.y < 96)) {
-      return layout;
-    }
+    if (!groupsAreSeparated(layout.words) || !layout.words.every((w) => w.x > 3 && w.x < 97 && w.y > 4 && w.y < 96)) continue;
+    const overlaps = layout.words.filter((w, i) => layout.words.some((o, j) => j > i && chipsOverlap(w, o))).length;
+    if (overlaps === 0) return layout;
+    if (!best || overlaps < best.overlaps) best = { layout, overlaps };
   }
-  return place(groups, words, 0, false);
+  return best?.layout ?? place(groups, words, 0, false);
 }
 
 const distance = (a: MapWord, b: MapWord) => Math.hypot(a.x - b.x, a.y - b.y);

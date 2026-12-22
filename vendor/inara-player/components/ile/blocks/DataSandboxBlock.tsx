@@ -1,9 +1,9 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/DataSandboxBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/DataSandboxBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { LessonBlock } from "@/vendor/inara-player/lib/lesson-content/schema";
 import { useLessonProgress } from "@/vendor/inara-player/components/ile/LessonProgressProvider";
 import { useLessonText } from "@/vendor/inara-player/components/ile/LessonLanguageProvider";
@@ -74,9 +74,20 @@ function BarChart({
   const innerW = w - pad * 2;
   const barW = Math.max(4, (innerW - barGap * (values.length - 1)) / Math.max(values.length, 1));
 
+  // On a phone the drawing shrinks, so its labels are drawn larger, and a chart with many bars
+  // keeps a minimum width and scrolls sideways.
+  const phoneLabel = Math.min(13, Math.max(8, barW * 0.3));
+
   const t = useLessonText();
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full" role="img" aria-label={t("sandboxBarChart")}>
+    <div className="overflow-x-auto">
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className="h-auto w-full max-sm:min-w-[var(--phone-width)]"
+      style={{ "--phone-width": `${Math.min(values.length * 40, 640)}px`, "--phone-label": `${phoneLabel}px` } as CSSProperties}
+      role="img"
+      aria-label={t("sandboxBarChart")}
+    >
       {values.map((v, i) => {
         const barH = ((Number.isFinite(v) ? v : 0) / max) * (h - pad * 2);
         const x = pad + i * (barW + barGap);
@@ -96,7 +107,7 @@ function BarChart({
               x={x + barW / 2}
               y={y - 4}
               textAnchor="middle"
-              className="fill-slate-600 text-[8px]"
+              className="fill-slate-600 text-[8px] max-sm:text-[length:var(--phone-label)]"
             >
               {Number.isFinite(v) ? formatMetric(v) : "–"}
             </text>
@@ -104,7 +115,7 @@ function BarChart({
               x={x + barW / 2}
               y={h - 8}
               textAnchor="middle"
-              className="fill-slate-500 text-[7px]"
+              className="fill-slate-500 text-[7px] max-sm:text-[length:var(--phone-label)]"
             >
               {labels[i]?.slice(0, 3) ?? ""}
             </text>
@@ -112,6 +123,7 @@ function BarChart({
         );
       })}
     </svg>
+    </div>
   );
 }
 

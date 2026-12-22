@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/TileRevealBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/TileRevealBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useState } from "react";
@@ -66,11 +66,13 @@ export default function TileRevealBlock({ block }: { block: TileReveal }) {
                 isActive ? `${tone.solid} shadow-md` : `${tone.soft} hover:-translate-y-0.5 hover:shadow-sm`
               }`}
             >
-              {tile.icon ? <span className="text-[20px] leading-none" aria-hidden>{tile.icon}</span> : <span />}
-              <span className="flex items-center gap-1.5 text-ile-small font-bold leading-snug">
-                {tile.title}
-                {seen ? <Check className={`h-4 w-4 shrink-0 ${isActive ? "text-white" : "text-emerald-600"}`} aria-hidden /> : null}
+              {/* The tick sits in the top corner: beside the title it ran past the edge of a
+                  phone-width tile when the title had a long word. */}
+              <span className="flex w-full items-start justify-between gap-2" aria-hidden>
+                <span className="text-[20px] leading-none">{tile.icon}</span>
+                {seen ? <Check className={`h-4 w-4 shrink-0 ${isActive ? "text-white" : "text-emerald-600"}`} /> : null}
               </span>
+              <span className="w-full break-words text-ile-small font-bold leading-snug">{tile.title}</span>
             </button>
           );
         })}

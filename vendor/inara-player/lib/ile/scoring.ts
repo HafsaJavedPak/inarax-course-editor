@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/scoring.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/scoring.ts @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**
@@ -17,6 +17,7 @@
 
 import { isMultiSelectMcq, mcqCorrectIndices, type LessonBlock, type LessonSection } from "@/vendor/inara-player/lib/lesson-content/schema";
 import { hintCount, hintedPoints } from "@/vendor/inara-player/lib/ile/hints";
+import { exercisePassed, exercisePoints, isPythonExercise } from "@/vendor/inara-player/lib/ile/python-exercise";
 
 /** Policy knobs. Change here only. */
 export const LESSON_OPEN_BONUS = 5; // once per lesson, on first open
@@ -137,8 +138,10 @@ export function blockMaxPoints(block: LessonBlock): number {
     case "filter_compare":
     case "meaning_map":
     case "tile_reveal":
-    case "python_repl":
       return 0; // optional, like tabs: never gates, so never scores
+    case "python_repl":
+      // An exercise (one with tests) gates and scores; plain practice is optional like tabs.
+      return isPythonExercise(block) ? block.data.points : 0;
     case "rich_text":
     case "image":
     case "workplace_scenario":
@@ -181,6 +184,7 @@ export function blockEarnedPoints(block: LessonBlock, result: BlockResult): numb
     return blockMaxPoints(block); // completion is the only requirement
   }
   if (block.type === "color_sort") return colorSortPoints(block, result.answer);
+  if (isPythonExercise(block)) return exercisePassed(result.answer) ? exercisePoints(block.data.points, result.attempts) : 0;
   if (GRADED_TYPES.has(block.type)) {
     if (!result.correct) return 0;
     return gradedPoints(block, result.attempts, result.hintsUsed);
@@ -239,6 +243,9 @@ export function isBlockAnswerCorrect(block: LessonBlock, answer: unknown): boole
       if (!picks || typeof picks !== "object") return false;
       return block.data.items.every((item) => picks[item.id] === item.category_id);
     }
+    case "python_repl":
+      // The tests ran in the learner's browser, so the pass is client-asserted.
+      return isPythonExercise(block) && exercisePassed(answer);
     default:
       return false; // non-graded blocks have no answer key
   }
@@ -263,7 +270,7 @@ export function sectionBlockResults(section: LessonSection, results: BlockResult
   const stored: Record<string, StoredBlockResult> = {};
   for (const block of section.blocks) {
     const result = byId.get(block.id);
-    if (!result || !GRADED_TYPES.has(block.type)) continue;
+    if (!result || !(GRADED_TYPES.has(block.type) || isPythonExercise(block))) continue;
     stored[block.id] = {
       correct: isBlockAnswerCorrect(block, result.answer),
       attempts: result.attempts ?? null,
@@ -294,6 +301,11 @@ export function sectionEarnedPoints(
     }
     if (block.type === "color_sort") {
       total += colorSortPoints(block, result.answer);
+      continue;
+    }
+    if (isPythonExercise(block)) {
+      // A pass is client-asserted (the tests ran in the learner's browser), like `attempts`.
+      if (exercisePassed(result.answer)) total += exercisePoints(block.data.points, result.attempts);
       continue;
     }
     if (GRADED_TYPES.has(block.type)) {

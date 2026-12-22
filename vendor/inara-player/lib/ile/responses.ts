@@ -1,4 +1,4 @@
-// Copied from inara-next lib/ile/responses.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/ile/responses.ts @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import {
@@ -95,10 +95,14 @@ export const ACTIVITY_ANSWER_BLOCK_TYPES: ReadonlySet<LessonBlock["type"]> = new
   "fill_blank",
   "sequencing",
   "categorization",
+  // The learner's code, so a reload or a revisit doesn't wipe it.
+  "python_repl",
 ]);
 
 /** Upper bound on one saved activity answer (its state as JSON). */
 export const ACTIVITY_ANSWER_MAX_CHARS = 8000;
+/** A Python block keeps the learner's code, which can run longer than any other activity's state. */
+export const PYTHON_ANSWER_MAX_CHARS = 60_000;
 
 /** The block with this id when its answers are saved (a written answer or an activity), else null. */
 export function findAnswerableBlock(content: LessonContent, blockId: string): LessonBlock | null {
@@ -116,8 +120,8 @@ export function findAnswerableBlock(content: LessonContent, blockId: string): Le
  * read back by its own block, which checks every value against the block as it is now, so the
  * server only needs it to be a JSON object within the size cap.
  */
-export function activityAnswerProblem(response: string): string | null {
-  if (response.length > ACTIVITY_ANSWER_MAX_CHARS) return "Answer is too long";
+export function activityAnswerProblem(response: string, maxChars = ACTIVITY_ANSWER_MAX_CHARS): string | null {
+  if (response.length > maxChars) return "Answer is too long";
   try {
     const value: unknown = JSON.parse(response);
     return value && typeof value === "object" && !Array.isArray(value) ? null : "Answer is not an activity answer";

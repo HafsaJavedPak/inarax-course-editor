@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/BlockCard.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/BlockCard.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -89,7 +89,8 @@ export type BlockKind =
   | "filter_compare"
   | "train_model"
   | "meaning_map"
-  | "python_repl";
+  | "python_repl"
+  | "python_exercise";
 
 const KIND: Record<BlockKind, { label: IleStringKey; Icon: LucideIcon }> = {
   mcq: { label: "blockMcq", Icon: ListChecks },
@@ -130,6 +131,7 @@ const KIND: Record<BlockKind, { label: IleStringKey; Icon: LucideIcon }> = {
   train_model: { label: "blockTrainModel", Icon: BrainCircuit },
   meaning_map: { label: "blockMeaningMap", Icon: MapIcon },
   python_repl: { label: "blockPython", Icon: TerminalSquare },
+  python_exercise: { label: "blockPythonExercise", Icon: TerminalSquare },
 };
 
 /**

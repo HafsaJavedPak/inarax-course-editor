@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/WheelDiagramBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/WheelDiagramBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useState, type KeyboardEvent } from "react";
@@ -19,9 +19,12 @@ const CENTER = SIZE / 2;
 const OUTER_R = 116;
 const HUB_R = 40;
 const LABEL_R = (OUTER_R + HUB_R) / 2;
-/** Where an opened slice's check badge sits: near the rim, clear of the label. */
+/** Where an opened slice's check badge sits: near the rim, in the slice's far corner. */
 const CHECK_R = OUTER_R - 13;
-const LABEL_LINE_CHARS = 12;
+/** Degrees kept between the badge and the slice's edge, and the furthest it goes from the middle. */
+const CHECK_EDGE_GAP = 6;
+const CHECK_MAX_OFFSET = 30;
+const LABEL_LINE_CHARS = 13;
 const LABEL_MAX_LINES = 3;
 
 // Rounded so the server and the browser print the same numbers (their last digits of
@@ -38,6 +41,15 @@ export function sliceAngles(index: number, count: number): { start: number; end:
   const span = 360 / count;
   const start = -90 + index * span;
   return { start, end: start + span, mid: start + span / 2 };
+}
+
+/**
+ * Angle of an opened slice's check badge. On the slice's middle line it covered the ends of the
+ * labels on the left and right of the wheel, so it sits towards the slice's end corner.
+ */
+export function checkAngle(index: number, count: number): number {
+  const { mid, end } = sliceAngles(index, count);
+  return mid + Math.min(CHECK_MAX_OFFSET, end - mid - CHECK_EDGE_GAP);
 }
 
 /** SVG path for one ring segment between the hub and the outer edge. */
@@ -142,7 +154,7 @@ export default function WheelDiagramBlock({
           const isVisited = complete || visited.has(slice.id);
           const { mid } = sliceAngles(index, slices.length);
           const [lx, ly] = polar(LABEL_R, mid);
-          const [cx, cy] = polar(CHECK_R, mid);
+          const [cx, cy] = polar(CHECK_R, checkAngle(index, slices.length));
           const lines = wrapLabel(slice.label);
           // Every slice has its own colour (the author's, else a different one per slice).
           const tone = COLOR_CLASSES[slice.color ?? autoColor(index)];

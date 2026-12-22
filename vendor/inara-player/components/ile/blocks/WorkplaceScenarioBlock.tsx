@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/WorkplaceScenarioBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/WorkplaceScenarioBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useState } from "react";
@@ -40,8 +40,9 @@ export default function WorkplaceScenarioBlock({
         </span>
       </div>
 
-      {/* The story is justified, like the authors' documents. */}
-      <div className="flex flex-col gap-4 px-5 py-5 sm:px-6 [&_.md-paragraph]:text-justify [&_.md-paragraph:last-child]:!mb-0">
+      {/* The story is justified, like the authors' documents, from `sm` up; on phones it stays
+          left-aligned (see the lesson text rule in globals.css). */}
+      <div className="flex flex-col gap-4 px-5 py-5 sm:px-6 sm:[&_.md-paragraph]:text-justify [&_.md-paragraph:last-child]:!mb-0">
         {markdown ? (
           <Markdown content={setup} variant="lesson" />
         ) : (

@@ -1,9 +1,9 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/SliderSetBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/SliderSetBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 import { Check, Lock, RotateCcw } from "lucide-react";
 import Markdown from "@/vendor/inara-player/components/Markdown";
 import type { LessonBlock } from "@/vendor/inara-player/lib/lesson-content/schema";
@@ -36,6 +36,7 @@ export default function SliderSetBlock({ block }: { block: SliderSet }) {
   const pointsLabel = (n: number) => (n === 1 ? t("sliderPoint") : t("sliderPoints", { n }));
   const printAnswer = printMode && judge;
   const max = levels.length;
+  const phoneCols = phoneColumns(levels);
 
   const [values, setValues] = useState<Record<string, number>>(() => Object.fromEntries(items.map((i) => [i.id, start])));
   const [moved, setMoved] = useState<Set<string>>(() => new Set());
@@ -122,8 +123,8 @@ export default function SliderSetBlock({ block }: { block: SliderSet }) {
               <div
                 role="radiogroup"
                 aria-labelledby={id}
-                className="grid gap-1.5"
-                style={{ gridTemplateColumns: `repeat(${max}, minmax(0, 1fr))` }}
+                className="grid grid-cols-[repeat(var(--phone-cols),minmax(0,1fr))] gap-1.5 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))]"
+                style={{ "--cols": max, "--phone-cols": phoneCols } as CSSProperties}
               >
                 {levels.map((name, l) => {
                   const on = (judge || moved.has(item.id) || printAnswer) && v === l;
@@ -205,6 +206,22 @@ export default function SliderSetBlock({ block }: { block: SliderSet }) {
       ) : null}
     </BlockCard>
   );
+}
+
+/** Room for the level buttons inside a card on a 360px phone, and the px one letter takes. */
+const PHONE_ROW_PX = 232;
+const LETTER_PX = 8.5;
+const BUTTON_PADDING_PX = 18;
+
+/**
+ * How many level buttons fit side by side on a phone without breaking a word in half: all of
+ * them when the longest word allows it, else two when that leaves no gap, else one per row.
+ */
+export function phoneColumns(levels: readonly string[]): number {
+  const longest = Math.max(...levels.flatMap((level) => level.split(/\s+/)).map((word) => word.length));
+  const fits = (cols: number) => longest * LETTER_PX + BUTTON_PADDING_PX <= PHONE_ROW_PX / cols;
+  if (fits(levels.length)) return levels.length;
+  return levels.length % 2 === 0 && fits(2) ? 2 : 1;
 }
 
 /** The range a total falls in: the one with the highest start at or below it. */

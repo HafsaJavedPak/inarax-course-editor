@@ -1,4 +1,4 @@
-// Copied from inara-next lib/lesson-content/duration.ts @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next lib/lesson-content/duration.ts @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 /**
@@ -76,6 +76,8 @@ export const INTERACTION_SECONDS = {
     pythonRepl: 90,
     /** Reading, running and tweaking one code cell of a Python notebook. */
     pythonCell: 45,
+    // Writing code until the checks pass takes a while longer than trying a cell.
+    pythonExercise: 300,
     /** Reading and judging one sentence when spotting errors. */
     spotSentence: 8,
     /** Answering one yes/no question of a decision tree. */
@@ -419,6 +421,7 @@ export function blockTimeCost(block: unknown): BlockTimeCost {
             } else {
                 interactionSeconds += INTERACTION_SECONDS.pythonRepl;
             }
+            if (asArray(field(data, "tests")).length > 0) interactionSeconds += INTERACTION_SECONDS.pythonExercise;
             break;
         }
 

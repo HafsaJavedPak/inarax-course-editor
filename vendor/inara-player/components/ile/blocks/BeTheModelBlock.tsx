@@ -1,6 +1,6 @@
 "use client";
 
-// Copied from inara-next components/ile/blocks/BeTheModelBlock.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/ile/blocks/BeTheModelBlock.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
 import { useEffect, useMemo, useState } from "react";
@@ -260,7 +260,7 @@ export default function BeTheModelBlock({ block }: { block: BeTheModel }) {
       )}
 
       {history.length > 0 ? (
-        <ol className="flex flex-col gap-1.5" aria-label={t("beTheModelHistory")}>
+        <ol className="!m-0 flex list-none flex-col gap-1.5 !p-0" aria-label={t("beTheModelHistory")}>
           {history.map((h, i) => (
             <li
               key={`${h.sentence}-${i}`}

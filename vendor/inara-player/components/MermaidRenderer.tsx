@@ -1,9 +1,9 @@
 "use client";
 
-// Copied from inara-next components/MermaidRenderer.tsx @ b07634b4d27c by scripts/sync-inara-player.mjs.
+// Copied from inara-next components/MermaidRenderer.tsx @ 00692ca5e78b by scripts/sync-inara-player.mjs.
 // Don't edit: re-run the script to update.
 // @ts-nocheck
-import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore, type CSSProperties } from "react";
 
 let mermaidLoader: Promise<any> | null = null;
 let mermaidInitialized = false;
@@ -87,6 +87,12 @@ function ensureRendered(chart: string, idPrefix: string) {
   void renderChart(chart, idPrefix);
 }
 
+/** The width Mermaid drew the diagram at, which it writes on the SVG as an inline max-width. */
+export function naturalWidth(svg: string): number | null {
+  const match = /max-width:\s*([\d.]+)px/.exec(svg);
+  return match ? Number(match[1]) : null;
+}
+
 export function MermaidRenderer({ chart }: { chart: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const reactId = useId();
@@ -132,7 +138,9 @@ export function MermaidRenderer({ chart }: { chart: string }) {
 
       {result?.status === "done" ? (
         <div
-          className="mermaid flex justify-center rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-sm opacity-100"
+          // On a phone a wide diagram keeps a readable size and scrolls sideways (globals.css).
+          className="mermaid mermaid-diagram flex overflow-x-auto rounded-xl border border-[#e5e7eb] bg-white p-4 shadow-sm opacity-100 sm:p-6"
+          style={{ "--mermaid-width": `${naturalWidth(result.svg) ?? 0}px` } as CSSProperties}
           ref={ref}
           dangerouslySetInnerHTML={{ __html: result.svg }}
         />
