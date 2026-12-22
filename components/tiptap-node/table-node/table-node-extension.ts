@@ -68,7 +68,7 @@ function withoutMergedCells(table: PMNode): PMNode {
   return table.copy(Fragment.from(rows))
 }
 
-/** Makes the first row the header and the other rows plain, splits merged cells, and drops text alignment inside cells. */
+/** Makes the first row the header and the other rows plain, and splits merged cells. */
 export function keepMarkdownShape(state: EditorState): Transaction | null {
   const { tr } = state
   const { tableHeader, tableCell } = state.schema.nodes
@@ -92,7 +92,6 @@ export function keepMarkdownShape(state: EditorState): Transaction | null {
         const pos = start + 1 + rowOffset + 1 + cellOffset
         const type = rowIndex === 0 ? tableHeader : tableCell
         if (cell.type !== type) tr.setNodeMarkup(pos, type, cell.attrs)
-        if (cell.firstChild?.attrs.textAlign) tr.setNodeAttribute(pos + 1, "textAlign", null)
       })
     })
     return false

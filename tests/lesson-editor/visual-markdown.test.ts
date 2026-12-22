@@ -118,6 +118,12 @@ describe("what stays in markdown mode", () => {
   })
 })
 
+describe("text alignment", () => {
+  it("cleans up alignment saved by earlier versions, which learners saw as code", () => {
+    expect(saved('<p style="text-align: center;">hello</p>\n\n<h2 style="text-align: right">Title</h2>')).toBe("hello\n\n## Title")
+  })
+})
+
 describe("coloured words", () => {
   const all = (content: string) => {
     const editor = edit(content)

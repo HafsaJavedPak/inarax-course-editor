@@ -1,7 +1,5 @@
-import { getHTMLFromFragment, Node, type Editor } from "@tiptap/core"
-import { Fragment, type Node as PMNode } from "@tiptap/pm/model"
-import { Paragraph } from "@tiptap/extension-paragraph"
-import { Heading } from "@tiptap/extension-heading"
+import { Node, type Editor } from "@tiptap/core"
+import type { Node as PMNode } from "@tiptap/pm/model"
 import { Markdown as TiptapMarkdown } from "tiptap-markdown"
 
 import type { MarkdownSerializerState } from "@/components/tiptap-extension/markdown-state"
@@ -10,30 +8,12 @@ import { ImageUploadNode } from "@/components/tiptap-node/image-upload-node/imag
 /**
  * Lessons are stored as markdown (course/*.json -> data.markdown).
  *
- * Plain markdown can't express everything the editor supports, so anything
- * without a markdown equivalent is written as inline HTML, which markdown
- * renderers pass through and the editor parses back losslessly:
- *  - underline / sup / sub marks              -> tiptap-markdown's html mode
- *  - aligned paragraphs and headings          -> the overrides below
+ * Underline, sup and sub have no markdown, so tiptap-markdown writes them as
+ * inline HTML. The lesson player shows that HTML as text (a known gap).
  *
  * Tables, ::: callout boxes and coloured words have their own markdown
  * (tiptap-node/table-node, tiptap-node/callout-node, text-style-extension.ts).
  */
-
-type Serialize = (state: MarkdownSerializerState, node: PMNode) => void
-
-function isAligned(node: PMNode) {
-  const align = node.attrs.textAlign
-  return !!align && align !== "left"
-}
-
-function htmlWhenAligned(serializeMarkdown: Serialize): Serialize {
-  return (state, node) => {
-    if (!isAligned(node)) return serializeMarkdown(state, node)
-    state.write(getHTMLFromFragment(Fragment.from(node), node.type.schema))
-    state.closeBlock(node)
-  }
-}
 
 const isBalanced = (text: string) => {
   let depth = 0
@@ -68,33 +48,6 @@ export const MarkdownText = Node.create({
           else if (isBalanced(text) && !/\][[({:]/.test(text)) safe = written.replace(/\\([[\]])/g, "$1")
           state.out = state.out.slice(0, start) + safe
         },
-      },
-    }
-  },
-})
-
-export const MarkdownParagraph = Paragraph.extend({
-  addStorage() {
-    return {
-      markdown: {
-        serialize: htmlWhenAligned((state, node) => {
-          state.renderInline(node)
-          state.closeBlock(node)
-        }),
-      },
-    }
-  },
-})
-
-export const MarkdownHeading = Heading.extend({
-  addStorage() {
-    return {
-      markdown: {
-        serialize: htmlWhenAligned((state, node) => {
-          state.write(state.repeat("#", node.attrs.level) + " ")
-          state.renderInline(node, false)
-          state.closeBlock(node)
-        }),
       },
     }
   },

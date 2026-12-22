@@ -7,7 +7,6 @@ import type { Extensions } from "@tiptap/react"
 import { StarterKit } from "@tiptap/starter-kit"
 import { Image } from "@tiptap/extension-image"
 import { TaskItem, TaskList } from "@tiptap/extension-list"
-import { TextAlign } from "@tiptap/extension-text-align"
 import { Typography } from "@tiptap/extension-typography"
 import { Subscript } from "@tiptap/extension-subscript"
 import { Superscript } from "@tiptap/extension-superscript"
@@ -40,9 +39,7 @@ import "@/components/tiptap-node/table-node/table-node.scss"
 import {
   LessonDocument,
   Markdown,
-  MarkdownHeading,
   MarkdownImageUploadNode,
-  MarkdownParagraph,
   MarkdownText,
 } from "@/components/tiptap-extension/markdown-extension"
 
@@ -62,7 +59,6 @@ import {
   LinkButton,
 } from "@/components/tiptap-ui/link-popover"
 import { MarkButton } from "@/components/tiptap-ui/mark-button"
-import { TextAlignButton } from "@/components/tiptap-ui/text-align-button"
 import { TextStyleDropdownMenu } from "@/components/tiptap-ui/text-style-dropdown-menu"
 import { UndoRedoButton } from "@/components/tiptap-ui/undo-redo-button"
 import {
@@ -95,8 +91,6 @@ export function createSimpleEditorExtensions({
     StarterKit.configure({
       document: false,
       horizontalRule: false,
-      paragraph: false,
-      heading: false,
       text: false,
       link: {
         openOnClick: false,
@@ -105,12 +99,9 @@ export function createSimpleEditorExtensions({
     }),
     LessonDocument,
     MarkdownText,
-    MarkdownParagraph,
-    MarkdownHeading,
     CalloutNode,
     ...LessonTableNodes,
     HorizontalRule,
-    TextAlign.configure({ types: ["heading", "paragraph"] }),
     TaskList,
     TaskItem.configure({ nested: true }),
     LessonHighlight, // before TextColor, so a highlight with a coloured word in it stays one highlight
@@ -189,15 +180,6 @@ const MainToolbarContent = ({
       <ToolbarGroup>
         <MarkButton type="superscript" />
         <MarkButton type="subscript" />
-      </ToolbarGroup>
-
-      <ToolbarSeparator />
-
-      <ToolbarGroup>
-        <TextAlignButton align="left" />
-        <TextAlignButton align="center" />
-        <TextAlignButton align="right" />
-        <TextAlignButton align="justify" />
       </ToolbarGroup>
 
       <ToolbarSeparator />
