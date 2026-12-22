@@ -9,6 +9,9 @@ import { useTiptapEditor } from "@/hooks/use-tiptap-editor"
 import { ChevronDownIcon } from "@/components/tiptap-icons/chevron-down-icon"
 import { TableIcon } from "@/components/tiptap-icons/table-icon"
 
+// --- Lib ---
+import { COLOR_HEX, TABLE_COLORS, type BlockColor } from "@/lib/table-colors"
+
 // --- UI Primitives ---
 import { Button } from "@/components/tiptap-ui-primitive/button"
 import {
@@ -19,6 +22,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/tiptap-ui-primitive/dropdown-menu"
+
+// --- Tiptap UI ---
+import { SwatchMenuGroup } from "@/components/tiptap-ui/swatch-menu-group"
 
 type Action = { label: string; run: (chain: ChainedCommands) => ChainedCommands }
 
@@ -40,11 +46,16 @@ const EDIT: Action[][] = [
   ],
 ]
 
-/** Inserts a table, or changes the rows and columns of the one the cursor is in. */
+const COLORS = TABLE_COLORS.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1), hex: COLOR_HEX[value].head }))
+
+/** Inserts a table, or changes the rows, columns and colours of the one the cursor is in. */
 export function TableDropdownMenu({ modal = true }: { modal?: boolean }) {
   const { editor } = useTiptapEditor()
   const isActive = editor?.isActive("table") ?? false
   const disabled = !editor?.isEditable
+  const cell = editor?.isActive("tableHeader") ? "tableHeader" : "tableCell"
+  const columnColor = (isActive && (editor?.getAttributes(cell).color as BlockColor | null)) || null
+  const striped = editor?.isActive("table", { striped: true }) ?? false
 
   return (
     <DropdownMenu modal={modal}>
@@ -77,6 +88,23 @@ export function TableDropdownMenu({ modal = true }: { modal?: boolean }) {
             ))}
           </DropdownMenuGroup>
         ))}
+        {isActive && editor && (
+          <>
+            <DropdownMenuSeparator />
+            <SwatchMenuGroup
+              label="Column colour"
+              colors={COLORS}
+              active={columnColor}
+              disabled={!editor.can().setColumnColor(null)}
+              onSelect={(value) => editor.chain().focus().setColumnColor(value as BlockColor | null).run()}
+            />
+            <DropdownMenuItem asChild disabled={!editor.can().toggleStripedRows()} onSelect={() => editor.chain().focus().toggleStripedRows().run()}>
+              <Button type="button" variant="ghost" data-active-state={striped ? "on" : "off"} disabled={!editor.can().toggleStripedRows()} showTooltip={false}>
+                <span className="tiptap-button-text">Striped rows</span>
+              </Button>
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

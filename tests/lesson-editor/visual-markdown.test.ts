@@ -69,6 +69,9 @@ const CASES: Record<string, string> = {
   "placeholders in brackets": "Dear [name], welcome to [company].\n\n- [x](https://example.com) and [y]",
   "brackets inside a link": "[the [name] page](https://example.com) and :color[your [name]]{blue}",
   "prices": "From $5,000 to $15,000",
+  "a coloured table": ":::table-colors indigo - emerald\n| A | B | C |\n|---|---|---|\n| 1 | 2 | 3 |\n:::",
+  "a coloured table with striped rows": "Before\n\n:::table-colors rose rows\n| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n:::\n\nAfter",
+  "a table with only striped rows": ":::table-colors rows\n\n| A |\n|---|\n| 1 |\n\n:::",
   "marks in a title": ":::project Step 1: the *big* one\nGo.\n:::",
 }
 
@@ -92,7 +95,9 @@ describe("visual editing keeps what learners see", () => {
 
 describe("what stays in markdown mode", () => {
   it.each([
-    ["special ::: boxes", ":::table-colors indigo emerald\n| A | B |\n|---|---|\n| 1 | 2 |\n:::"],
+    ["special ::: boxes", ":::table-colors indigo\nIntro\n\n| A | B |\n|---|---|\n| 1 | 2 |\n:::"],
+    ["special ::: boxes", ":::table-colors pinkish\n| A |\n|---|\n| 1 |\n:::"],
+    ["special ::: boxes", ":::table-colors[indigo]\n| A |\n|---|\n| 1 |\n:::"],
     ["special ::: boxes", ":::listen Hear it\nText\n:::"],
     ["special ::: boxes", ":::Note Capital N\nText\n:::"],
     ["special ::: boxes", ":::info outer\n:::tip inner\nText\n:::\n:::"],
@@ -248,5 +253,46 @@ describe("tables", () => {
       ],
     })
     expect(getMarkdown(editor)).toContain("| wide |  |\n| --- | --- |\n| a | b |")
+  })
+
+  it("colours a column and stripes rows, then takes them off", () => {
+    const editor = inCell(table, "2")
+    editor.commands.setColumnColor("emerald")
+    editor.commands.toggleStripedRows()
+    expect(getMarkdown(editor)).toBe(`:::table-colors - emerald rows\n${table}\n:::`)
+    editor.commands.setColumnColor(null)
+    editor.commands.toggleStripedRows()
+    expect(getMarkdown(editor)).toBe(table)
+  })
+
+  const colored = (words: string, rows: string) => `:::table-colors ${words}\n${rows}\n:::`
+
+  it("moves a colour with its column", () => {
+    const editor = inCell(colored("indigo rose", table), "1")
+    editor.commands.addColumnBefore()
+    expect(getMarkdown(editor)).toContain(":::table-colors - indigo rose\n")
+    editor.commands.goToNextCell()
+    editor.commands.deleteColumn()
+    expect(getMarkdown(editor)).toContain(":::table-colors - indigo\n")
+  })
+
+  it("keeps the colours when the header row changes", () => {
+    const above = inCell(colored("indigo rose", table), "A")
+    above.commands.addRowBefore()
+    expect(getMarkdown(above)).toContain(":::table-colors indigo rose\n")
+    const deleted = inCell(colored("indigo rose", table), "A")
+    deleted.commands.deleteRow()
+    expect(getMarkdown(deleted)).toBe(colored("indigo rose", "| 1 | 2 |\n| --- | --- |"))
+  })
+
+  it("has no colours past the sixth column or in a callout box, where learners wouldn't see them", () => {
+    const wide = "| a | b | c | d | e | f | g |\n| --- | --- | --- | --- | --- | --- | --- |"
+    expect(inCell(wide, "f").commands.setColumnColor("sky")).toBe(true)
+    expect(inCell(wide, "g").commands.setColumnColor("sky")).toBe(false)
+    expect(inCell(`:::tip\n${table}\n:::`, "1").commands.setColumnColor("sky")).toBe(false)
+
+    const boxed = inCell(colored("indigo rows", table), "1")
+    boxed.commands.setCallout("tip")
+    expect(getMarkdown(boxed)).toBe(`:::tip\n${table}\n:::`)
   })
 })

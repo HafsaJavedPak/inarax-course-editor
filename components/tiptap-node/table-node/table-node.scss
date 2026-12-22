@@ -36,6 +36,25 @@
     font-weight: 600;
   }
 
+  th[data-color] {
+    border-color: var(--column-head);
+    background: var(--column-head);
+  }
+
+  td[data-color] {
+    color: #242424;
+    background: var(--column-tint);
+  }
+
+  // The first row is the header, so every other body row is an odd one.
+  table[data-striped] tr:nth-child(odd):not(:first-child) td {
+    background: #f1f5f9;
+
+    &[data-color] {
+      background: color-mix(in srgb, var(--column-head) 14%, var(--column-tint));
+    }
+  }
+
   .selectedCell::after {
     position: absolute;
     inset: 0;
