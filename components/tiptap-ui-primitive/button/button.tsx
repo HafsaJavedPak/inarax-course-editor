@@ -84,6 +84,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       variant,
       size,
       role,
+      // A bare <button> defaults to type="submit", which makes any button
+      // inside a <form> (list add/remove/reorder, toolbar buttons) submit it.
+      // Opt in to submitting with type="submit".
+      type = "button",
       "aria-checked": ariaChecked,
       ...props
     },
@@ -124,6 +128,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           data-variant={isCheckVariant ? "check" : undefined}
           role={buttonRole}
           aria-checked={buttonAriaChecked}
+          type={type}
           {...props}
         >
           {content}
@@ -148,6 +153,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 data-variant={isCheckVariant ? "check" : undefined}
                 role={buttonRole}
                 aria-checked={buttonAriaChecked}
+                type={type}
                 {...props}
               >
                 {content}
@@ -173,6 +179,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           data-variant={isCheckVariant ? "check" : undefined}
           role={buttonRole}
           aria-checked={buttonAriaChecked}
+          type={type}
           {...props}
         >
           {content}

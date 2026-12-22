@@ -160,6 +160,9 @@ html body {
 // Workspace switcher in the header: a <details> menu, no JavaScript.
 .in-ws-switcher {
   position: relative;
+  // Lets the header squeeze a long workspace name instead of overflowing.
+  min-width: 0;
+  max-width: 18rem;
 
   summary {
     display: flex;
@@ -173,10 +176,6 @@ html body {
     color: var(--in-text);
     cursor: pointer;
     list-style: none;
-    max-width: 18rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 
     &::-webkit-details-marker {
       display: none;
@@ -184,6 +183,7 @@ html body {
 
     &::after {
       content: "▾";
+      flex: none;
       color: var(--in-muted);
     }
 
@@ -197,6 +197,7 @@ html body {
     top: calc(100% + 0.25rem);
     left: 0;
     min-width: 16rem;
+    max-width: min(24rem, calc(100vw - 2rem));
     margin: 0;
     padding: 0.25rem;
     list-style: none;
@@ -228,7 +229,22 @@ html body {
   }
 }
 
+// The name takes the room left in the button and ends in an ellipsis when it doesn't fit; the label
+// and the arrow keep their size.
+.in-ws-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.in-ws-switcher a > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .in-ws-label {
+  flex: none;
   font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
@@ -237,6 +253,8 @@ html body {
 }
 
 .in-ws-role {
+  flex: none;
+  white-space: nowrap;
   font-size: 0.75rem;
   color: var(--in-muted);
 }

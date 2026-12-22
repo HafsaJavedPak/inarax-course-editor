@@ -17,8 +17,10 @@ import {
   countByDifficulty,
   DIFFICULTY_LABELS,
   newPlacementQuestion,
+  OPTIONAL_PLACEMENT_LEVEL,
   PLACEMENT_MAX_OPTIONS,
   PLACEMENT_MINIMUM,
+  placementBankRequired,
   questionProblems,
   requirementText,
 } from "@/lib/placement"
@@ -45,6 +47,10 @@ export function PlacementEditor({
 }) {
   const label = LEVELS.find((l) => l.id === levelId)!.label
   const counts = countByDifficulty(questions)
+  // The optional level (Advanced) can stay empty; the counters and the "needs at least" wording
+  // only apply once it has questions, since a started bank has to be complete.
+  const optional = levelId === OPTIONAL_PLACEMENT_LEVEL
+  const optionalAndEmpty = optional && !placementBankRequired(levelId, questions)
 
   // The difficulty still furthest below its minimum, for the next new question.
   const nextDifficulty =
@@ -57,22 +63,33 @@ export function PlacementEditor({
       <header className="placement-head">
         <p className="le-muted">
           Learners answer these before starting the course, so they start at the right level. Each level with lessons
-          needs at least {requirementText(size)} questions; add more so learners don&apos;t all see the same ones.
+          (except Advanced) needs at least {requirementText(size)} questions; add more so learners don&apos;t all see the same ones.
           {size !== null && " Each learner is asked this many per level, drawn at random from the bank (change it in the course settings)."}
         </p>
-        <ul className="placement-targets" aria-label={size !== null ? "Questions in the bank" : "Questions by difficulty"}>
-          {size !== null ? (
-            <li data-met={questions.length >= size}>
-              Questions {questions.length}/{size}
-            </li>
-          ) : (
-            PLACEMENT_DIFFICULTIES.map((d) => (
-              <li key={d} data-met={counts[d] >= PLACEMENT_MINIMUM[d]}>
-                {DIFFICULTY_LABELS[d]} {counts[d]}/{PLACEMENT_MINIMUM[d]}
+        {optional && (
+          <p className="le-muted">
+            {label} is optional. Leave it empty and learners who pass the level below are placed in {label}; add questions
+            and they must be complete, like any other level.
+          </p>
+        )}
+        {!optionalAndEmpty && (
+          <ul
+            className="placement-targets"
+            aria-label={size !== null ? "Questions in the bank" : "Questions by difficulty"}
+          >
+            {size !== null ? (
+              <li data-met={questions.length >= size}>
+                Questions {questions.length}/{size}
               </li>
-            ))
-          )}
-        </ul>
+            ) : (
+              PLACEMENT_DIFFICULTIES.map((d) => (
+                <li key={d} data-met={counts[d] >= PLACEMENT_MINIMUM[d]}>
+                  {DIFFICULTY_LABELS[d]} {counts[d]}/{PLACEMENT_MINIMUM[d]}
+                </li>
+              ))
+            )}
+          </ul>
+        )}
         {!required && (
           <p className="le-muted">{label} has no lessons yet, so its placement quiz isn&apos;t required.</p>
         )}

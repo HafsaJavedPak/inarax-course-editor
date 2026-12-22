@@ -17,6 +17,13 @@ export const PLACEMENT_MINIMUM: Record<PlacementDifficulty, number> = { easy: 1,
 export const PLACEMENT_MIN_OPTIONS = 2
 export const PLACEMENT_MAX_OPTIONS = 6
 
+/**
+ * The level whose placement quiz can be left out. Without one, a learner who passes the level below
+ * is placed here anyway (the host's ladder places people at the next level up), so nobody is locked
+ * out. Every other level with lessons needs its own bank: without it the ladder stops short of it.
+ */
+export const OPTIONAL_PLACEMENT_LEVEL: LevelId = "advanced"
+
 export const DIFFICULTY_LABELS: Record<PlacementDifficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" }
 
 export type PlacementIssue = {
@@ -58,6 +65,11 @@ export function placementLevels(course: Pick<Course, "levels">): LevelId[] {
   )
 }
 
+/** Whether this level's placement bank must be complete: not the optional level while it has no questions. */
+export function placementBankRequired(levelId: LevelId, questions: readonly PlacementQuestion[]): boolean {
+  return levelId !== OPTIONAL_PLACEMENT_LEVEL || questions.length > 0
+}
+
 /**
  * Everything that stops the course's placement quiz from being complete.
  * These block submitting for review (via validateCourse) and accepting.
@@ -75,6 +87,9 @@ export function placementIssues(course: Pick<Course, "levels" | "placement_size"
         issues.push({ levelId, questionId: q.id, message: `${label} placement question ${i + 1}: ${problems.join(", ")}` })
       }
     })
+
+    // The optional level may be empty; once it has questions it must be as complete as any other.
+    if (!placementBankRequired(levelId, questions)) continue
 
     const counts = countByDifficulty(questions)
     if (size !== null) {

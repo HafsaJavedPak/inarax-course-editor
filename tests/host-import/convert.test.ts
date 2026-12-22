@@ -126,15 +126,13 @@ describe("convertHostCourse", () => {
   })
 
   const realPath = process.env.INARA_COURSE_EXPORT ?? path.resolve(__dirname, "../../../../inara-next/course.json")
-  it.skipIf(!existsSync(realPath))("converts the real AI Essentials export; the only thing the editor would block is the missing Advanced placement bank", () => {
+  it.skipIf(!existsSync(realPath))("converts the real AI Essentials export with nothing the editor would block", () => {
     const { course, lessons } = convert(JSON.parse(readFileSync(realPath, "utf8")))
     expect(lessons.size).toBe(33)
     expect(CourseSchema.safeParse(course).success).toBe(true)
     const stats = Object.fromEntries([...lessons].map(([id, l]) => [id, getLessonStats(l, course.limits!.words_per_minute)]))
     // The live course has Associate and Intermediate placement quizzes but none for Advanced, which has lessons.
-    // The editor needs one easy, one medium and one hard question per level before a course can be submitted.
-    expect(validateCourse(course, stats).issues.filter((i) => i.level === "error").map((i) => i.message)).toEqual([
-      "Advanced placement quiz needs at least 1 easy, 1 medium and 1 hard questions; add 1 more easy, add 1 more medium, add 1 more hard",
-    ])
+    // Advanced's placement quiz is optional, so that no longer blocks the course.
+    expect(validateCourse(course, stats).issues.filter((i) => i.level === "error").map((i) => i.message)).toEqual([])
   })
 })
