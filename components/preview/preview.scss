@@ -21,6 +21,15 @@
   }
 }
 
+// inara-next sets these on its <body> and headings, outside the CSS the player brings along.
+.pv-lesson {
+  font-family: var(--in-font-content-label);
+
+  :where(h1, h2, h3, h4) {
+    font-family: var(--in-font-content-heading);
+  }
+}
+
 .pv-invalid {
   max-width: 64rem;
   margin: 0 auto;

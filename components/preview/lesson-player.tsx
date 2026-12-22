@@ -59,7 +59,7 @@ export function LessonPlayer({
 
   return (
     <div className="inara-player">
-      <div className="font-montserrat">
+      <div className="pv-lesson">
         {/* inara-next's lesson column (max-w-5xl, white, slate-200 border); see preview.scss */}
         <div className="pv-column">
           <LessonProgressProvider content={parsed.data} lessonId={previewId} persistPoints={false}>

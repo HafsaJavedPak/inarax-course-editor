@@ -37,7 +37,7 @@ const ENTRY_FILES = [
 const OUT_DIR = path.resolve("vendor/inara-player")
 const SCOPE = ".inara-player"
 // Rules from inara-next's globals.css the player relies on (matched against selectors).
-const GLOBAL_CSS_SELECTORS = /\.(ile-|learning-content|md-paragraph|lesson-|table-scroll|callout)/
+const GLOBAL_CSS_SELECTORS = /\.(ile-|learning-content|md-paragraph|lesson-|table-scroll|table-colored|mermaid-diagram|callout)/
 
 // --- Arguments --------------------------------------------------------------
 const args = process.argv.slice(2)

@@ -3,7 +3,7 @@
   "ref": "origin/main",
   "commit": "00692ca5e78bb7ff419241550cc7e8824de500c6",
   "uncommittedChanges": false,
-  "copiedAt": "2026-12-22T10:52:17.742Z",
+  "copiedAt": "2026-12-22T11:37:32.211Z",
   "entryFiles": [
     "components/ile/InteractiveLessonRunner.tsx",
     "components/ile/LessonProgressProvider.tsx",

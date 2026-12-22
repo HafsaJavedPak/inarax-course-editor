@@ -48,8 +48,19 @@
 
   --in-font: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --in-font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  // Learners read lessons in Montserrat (inara-next .learning-content).
-  --in-font-content: var(--font-montserrat), var(--in-font);
+  // How learners read lessons (inara-next app/globals.css, .ile-runner and --ile-*).
+  // Arial covers Arabic, which the other fonts don't.
+  --in-font-content: var(--font-lora), Arial, Helvetica, serif;
+  --in-font-content-heading: var(--font-general-sans), var(--font-open-sans), Arial, sans-serif;
+  --in-font-content-label: var(--font-open-sans), Arial, Helvetica, sans-serif;
+  --in-content-heading: 22px;
+  --in-content-text: 16px;
+  --in-content-small: 14px;
+
+  @media (min-width: 640px) {
+    --in-content-heading: 25px;
+    --in-content-text: 18px;
+  }
 
   // Point the Tiptap template's purple brand scale at Inara's indigo.
   --tt-brand-color-50: #eef2ff;
