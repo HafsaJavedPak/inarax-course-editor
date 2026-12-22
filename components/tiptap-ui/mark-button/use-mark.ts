@@ -14,18 +14,12 @@ import { BoldIcon } from "@/components/tiptap-icons/bold-icon"
 import { Code2Icon } from "@/components/tiptap-icons/code2-icon"
 import { ItalicIcon } from "@/components/tiptap-icons/italic-icon"
 import { StrikeIcon } from "@/components/tiptap-icons/strike-icon"
-import { SubscriptIcon } from "@/components/tiptap-icons/subscript-icon"
-import { SuperscriptIcon } from "@/components/tiptap-icons/superscript-icon"
-import { UnderlineIcon } from "@/components/tiptap-icons/underline-icon"
 
 export type Mark =
   | "bold"
   | "italic"
   | "strike"
   | "code"
-  | "underline"
-  | "superscript"
-  | "subscript"
 
 /**
  * Configuration for the mark functionality
@@ -53,21 +47,15 @@ export interface UseMarkConfig {
 export const markIcons = {
   bold: BoldIcon,
   italic: ItalicIcon,
-  underline: UnderlineIcon,
   strike: StrikeIcon,
   code: Code2Icon,
-  superscript: SuperscriptIcon,
-  subscript: SubscriptIcon,
 }
 
 export const MARK_SHORTCUT_KEYS: Record<Mark, string> = {
   bold: "mod+b",
   italic: "mod+i",
-  underline: "mod+u",
   strike: "mod+shift+s",
   code: "mod+e",
-  superscript: "mod+.",
-  subscript: "mod+,",
 }
 
 /**

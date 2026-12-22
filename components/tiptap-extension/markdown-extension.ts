@@ -8,8 +8,8 @@ import { ImageUploadNode } from "@/components/tiptap-node/image-upload-node/imag
 /**
  * Lessons are stored as markdown (course/*.json -> data.markdown).
  *
- * Underline, sup and sub have no markdown, so tiptap-markdown writes them as
- * inline HTML. The lesson player shows that HTML as text (a known gap).
+ * The lesson player shows HTML as text, so every mark and node here has to have
+ * markdown of its own: tiptap-markdown writes any that don't as inline HTML.
  *
  * Tables, ::: callout boxes and coloured words have their own markdown
  * (tiptap-node/table-node, tiptap-node/callout-node, text-style-extension.ts).

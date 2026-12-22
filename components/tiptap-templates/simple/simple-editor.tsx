@@ -8,8 +8,6 @@ import { StarterKit } from "@tiptap/starter-kit"
 import { Image } from "@tiptap/extension-image"
 import { TaskItem, TaskList } from "@tiptap/extension-list"
 import { Typography } from "@tiptap/extension-typography"
-import { Subscript } from "@tiptap/extension-subscript"
-import { Superscript } from "@tiptap/extension-superscript"
 import { FindAndReplace } from "@tiptap/extension-find-and-replace"
 import { Placeholder, Selection } from "@tiptap/extensions"
 
@@ -93,6 +91,7 @@ export function createSimpleEditorExtensions({
       document: false,
       horizontalRule: false,
       text: false,
+      underline: false, // lessons have no underline: learners would see "<u>"
       link: {
         openOnClick: false,
         enableClickSelection: true,
@@ -110,8 +109,6 @@ export function createSimpleEditorExtensions({
     TextColor,
     Image,
     Typography,
-    Superscript,
-    Subscript,
     Selection,
     FindAndReplace.configure({
       searchDebounceMs: 500,
@@ -172,16 +169,8 @@ const MainToolbarContent = ({
         <MarkButton type="italic" />
         <MarkButton type="strike" />
         <MarkButton type="code" />
-        <MarkButton type="underline" />
         <TextStyleDropdownMenu modal={false} />
         {!isMobile ? <LinkPopover /> : <LinkButton onClick={onLinkClick} />}
-      </ToolbarGroup>
-
-      <ToolbarSeparator />
-
-      <ToolbarGroup>
-        <MarkButton type="superscript" />
-        <MarkButton type="subscript" />
       </ToolbarGroup>
 
       <ToolbarSeparator />

@@ -59,6 +59,8 @@ export function findUnsupportedMarkdown(markdown: string): string[] {
   if (!hasOnlyKnownBoxes(lines, markdown.split("\n"))) found.push("special ::: boxes")
   if (!canEditTextStyles(text)) found.push("coloured words it can't read")
   if (/:image[[{]/.test(text)) found.push("image tags")
+  // Dropping these would change the meaning ("x<sup>2</sup>" to "x2"), so the author decides.
+  if (/<su[bp]\b/i.test(text)) found.push("superscript or subscript")
   // As the player reads lessons: a single $ is money, not maths.
   if (/\$\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/.test(text)) found.push("math")
   return found

@@ -114,6 +114,8 @@ describe("what stays in markdown mode", () => {
     ["coloured words it can't read", "A \\:color[literal]{blue}."],
     ["coloured words it can't read", "Key::color[x]{blue}"],
     ["image tags", '::image{src="https://example.com/a.png" alt="A"}'],
+    ["superscript or subscript", "x<sup>2</sup>"],
+    ["superscript or subscript", "H<sub>2</sub>O"],
     ["math", "Area is \\(a^2\\)."],
     ["math", "Area is $$a^2$$."],
     ["math", "\\[a^2\\]"],
@@ -126,9 +128,22 @@ describe("what stays in markdown mode", () => {
   })
 })
 
-describe("text alignment", () => {
-  it("cleans up alignment saved by earlier versions, which learners saw as code", () => {
+describe("formatting lessons don't support", () => {
+  it("cleans up alignment and underline saved by earlier versions, which learners saw as code", () => {
+    expect(saved("Some <u>underlined</u> text")).toBe("Some underlined text")
     expect(saved('<p style="text-align: center;">hello</p>\n\n<h2 style="text-align: right">Title</h2>')).toBe("hello\n\n## Title")
+  })
+})
+
+describe("every kind of formatting on offer", () => {
+  it("is saved without HTML, which learners would see as code", () => {
+    const { schema } = edit("")
+    for (const name of Object.keys(schema.marks)) {
+      const editor = edit("word")
+      editor.commands.selectAll()
+      editor.commands.setMark(name, name === "link" ? { href: "https://example.com" } : {})
+      expect(getMarkdown(editor), name).not.toMatch(/^word$|</)
+    }
   })
 })
 

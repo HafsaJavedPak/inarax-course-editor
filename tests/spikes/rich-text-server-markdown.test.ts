@@ -62,7 +62,7 @@ const HANDWRITTEN = [
   "Before\n\n---\n\nAfter",
   "![An image](https://example.com/pic.png)",
   "Line one  \nline two (hard break)",
-  '<mark data-color="#fef9c3" style="background-color: #fef9c3; color: inherit">highlighted</mark> and <u>underlined</u>, H<sub>2</sub>O, x<sup>2</sup>',
+  '<mark data-color="#fef9c3" style="background-color: #fef9c3; color: inherit">highlighted</mark> and <u>underlined</u>',
   '<p style="text-align: center">Centered paragraph</p>',
   '<h2 style="text-align: right">Right heading</h2>',
   "| Item | Detail |\n|:--|--:|\n| **Bold** | a \\| b |\n|  | [link](https://example.com) |",
