@@ -331,7 +331,7 @@ function SpecField({ spec, data, root, onChange }: { spec: FieldSpec; data: Rec;
 
     case "custom": {
       const Editor = CUSTOM_EDITORS[spec.editor]
-      return <Field {...common}>{() => (Editor ? <Editor value={value} onChange={set} data={data} root={root} /> : <span className="le-muted">Unknown editor “{spec.editor}”.</span>)}</Field>
+      return <Field {...common}>{() => (Editor ? <Editor value={value} onChange={(next) => set(spec.optional && next === "" ? undefined : next)} data={data} root={root} /> : <span className="le-muted">Unknown editor “{spec.editor}”.</span>)}</Field>
     }
   }
 }

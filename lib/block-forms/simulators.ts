@@ -4,11 +4,14 @@
 // Mirrors inara-next's schema (lib/lesson-content/schema.ts).
 
 import { prompt } from "./content"
-import { items, type BlockForm, type FieldSpec } from "./spec"
+import { items, type BlockForm, type FieldSpec, type Rec } from "./spec"
 
 const title: FieldSpec = { key: "title", kind: "text", label: "Title", optional: true }
 const subtitle: FieldSpec = { key: "subtitle", kind: "text", label: "Subtitle", optional: true }
 const finePrint: FieldSpec = { key: "fine_print", kind: "text", label: "Fine print", optional: true }
+
+/** Any check turns a python_repl block into an exercise the learner must pass or skip. */
+const hasChecks = (d: Rec) => Array.isArray(d.tests) && d.tests.length > 0
 
 export const SIMULATOR_FORMS = {
   tokenizer_playground: {
@@ -376,8 +379,8 @@ export const SIMULATOR_FORMS = {
     label: "Python code",
     category: "explore",
     description: "Python the learner can edit and run",
-    learner: "Edits and runs Python in the page, as one code box or a notebook of text and code cells. Nothing is scored and it never blocks Continue.",
-    goodFor: "Hands-on practice with code. Python downloads (about 10 MB) only when the learner first clicks into the code or presses Run. No input() and no charts yet.",
+    learner: "Edits and runs Python in the page, as one code box or a notebook of text and code cells. Optional practice with no points, unless you add checks: then it is a coding exercise the learner must pass, or skip after a few tries, to continue.",
+    goodFor: "Hands-on practice with code, and coding exercises that check the answer. Python downloads (about 10 MB) only when the learner first clicks into the code or presses Run. No input() and no charts yet.",
     starter: () => ({ mode: "editor", code: 'print("Hello from Python")', cells: [] }),
     fields: [
       prompt("Shown above the code, e.g. what to try."),
@@ -399,6 +402,36 @@ export const SIMULATOR_FORMS = {
         hint: "Run in order, so a later cell can use what an earlier one made. At least one must be code.",
         when: (d) => d.mode === "notebook",
       },
+      {
+        key: "tests",
+        kind: "list",
+        label: "Checks",
+        hint: "Add one to make this an exercise. Each check runs after the learner's code and can use what it defined, plus `printed` (everything it printed). It fails if it raises an error, and the learner sees the assert's message.",
+        itemLabel: "check",
+        idPrefix: "t",
+        noId: true,
+        optional: true,
+        max: 20,
+        starter: () => ({ name: "", code: 'assert total(3, 4) == 7, "total(3, 4) should give 7"' }),
+        title: (t) => String(t.name ?? ""),
+        fields: [
+          { key: "name", kind: "text", label: "What it checks (learners see this)", placeholder: "e.g. total adds two numbers" },
+          { key: "code", kind: "custom", editor: "code", label: "Check code" },
+        ],
+      },
+      {
+        key: "points",
+        kind: "number",
+        label: "Points",
+        hint: "Full points on the first try, a quarter less for each extra try, never below a quarter. Skipping earns nothing.",
+        optional: true,
+        min: 0,
+        max: 1000,
+        placeholder: "20",
+        when: hasChecks,
+      },
+      { key: "checks_before_skip", kind: "number", label: "Failed tries before the learner can skip", optional: true, min: 1, max: 20, placeholder: "3", when: hasChecks },
+      { key: "solution", kind: "custom", editor: "code", label: "Solution", hint: "Shown after a learner skips.", optional: true, when: hasChecks },
     ],
   },
 } satisfies Record<string, BlockForm>

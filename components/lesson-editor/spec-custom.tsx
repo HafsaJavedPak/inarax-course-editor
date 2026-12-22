@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react"
 import { Button } from "@/components/tiptap-ui-primitive/button"
 import { Input } from "@/components/tiptap-ui-primitive/input"
 import { AutoTextarea, ItemControls } from "@/components/lesson-editor/fields"
-import { isRec, type CustomProps, type Rec } from "@/lib/block-forms/spec"
+import { isRec, withKey, type CustomProps, type Rec } from "@/lib/block-forms/spec"
 
 /** A line-per-item textarea. Keeps its own text while typing, and follows outside changes. */
 function useLines<T>(value: T, parse: (text: string) => T, format: (value: T) => string, onChange: (value: T) => void) {
@@ -247,6 +247,7 @@ const MAX_PYTHON_CELLS = 30
 function PythonCellsEditor({ value, onChange }: CustomProps) {
   const cells = (Array.isArray(value) ? value : []).filter(isRec)
   const setText = (i: number, text: string) => onChange(cells.map((c, j) => (j === i ? { ...c, [c.kind === "code" ? "code" : "text"]: text } : c)))
+  const setLocked = (i: number, locked: boolean) => onChange(cells.map((c, j) => (j === i ? withKey(c, "locked", locked || undefined) : c)))
   const move = (i: number, offset: -1 | 1) => {
     const next = [...cells]
     ;[next[i], next[i + offset]] = [next[i + offset], next[i]]
@@ -269,6 +270,12 @@ function PythonCellsEditor({ value, onChange }: CustomProps) {
                 aria-label={`${isCode ? "Code" : "Text"} cell ${i + 1}`}
                 onChange={(text) => setText(i, text)}
               />
+              {isCode && (
+                <label className="le-check">
+                  <input type="checkbox" checked={cell.locked === true} onChange={(e) => setLocked(i, e.target.checked)} />
+                  <span>Locked: learners can run this cell but not edit it</span>
+                </label>
+              )}
             </div>
             <ItemControls index={i} count={cells.length} label="cell" onMove={(offset) => move(i, offset)} onRemove={() => onChange(cells.filter((_, j) => j !== i))} />
           </div>

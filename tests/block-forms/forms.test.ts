@@ -13,6 +13,7 @@ import { BLOCK_CATALOG, createBlock, parseLesson } from "@/lib/lesson"
 import { BLOCK_TYPES, LessonContentSchema } from "@/vendor/inara-player/lib/lesson-content/schema"
 
 import defaults from "../fixtures/host-block-defaults.json"
+import exercise from "../fixtures/host-python-exercise.json"
 
 type Fixture = { id: string; type: string; personalized: boolean; data: Record<string, unknown> }
 // The host's defaults for these two are blank, so they aren't valid examples.
@@ -168,6 +169,30 @@ describe("block forms", () => {
 
     it("rejects starter code over 10,000 characters", () => {
       expect(check({ mode: "editor", code: "x".repeat(10_001) })).not.toEqual([])
+    })
+
+    it("accepts the host's exercise example, in a notebook or a code box", () => {
+      expect(check(exercise)).toEqual([])
+      expect(check({ mode: "editor", code: "def total(values):\n    pass", tests: exercise.tests })).toEqual([])
+    })
+
+    it("rejects a check with no name or code, too many checks, or limits out of range, naming the field", () => {
+      expect(check({ ...exercise, tests: [{ name: "", code: "assert True" }] }).map((i) => i.message)).toEqual(["Checks › Check 1 › What it checks (learners see this) can't be empty"])
+      expect(check({ ...exercise, tests: [{ name: "Adds", code: "" }] }).map((i) => i.message)).toEqual(["Checks › Check 1 › Check code can't be empty"])
+      expect(check({ ...exercise, tests: Array.from({ length: 21 }, () => exercise.tests[0]) })).not.toEqual([])
+      expect(check({ ...exercise, points: -1 })).not.toEqual([])
+      expect(check({ ...exercise, checks_before_skip: 0 })).not.toEqual([])
+    })
+
+    it("shows the points, skip and solution fields only once there is a check", () => {
+      const shown = (data: Record<string, unknown>) => SPEC_FORMS.python_repl.fields.filter((f) => !f.when || f.when(data, data)).map((f) => f.key)
+      expect(shown({ mode: "notebook", cells: notebook })).toEqual(["prompt", "mode", "cells", "tests"])
+      expect(shown(exercise)).toEqual(["prompt", "mode", "cells", "tests", "points", "checks_before_skip", "solution"])
+    })
+
+    it("knows every key a host notebook cell has (the cells editor is custom, so the field check above can't see inside it)", () => {
+      const cell = unwrap((unwrap(hostDataSchemas().get("python_repl")!.shape.cells) as ZodArray<ZodTypeAny>).element) as unknown as { options: ZodObject<Record<string, ZodTypeAny>>[] }
+      expect(cell.options.map((o) => Object.keys(o.shape))).toEqual([["kind", "text"], ["kind", "code", "locked"]])
     })
   })
 })

@@ -1,0 +1,36 @@
+{
+  "mode": "notebook",
+  "code": "",
+  "cells": [
+    {
+      "kind": "text",
+      "text": "These are this week's order prices. Run the cell first."
+    },
+    {
+      "kind": "code",
+      "code": "prices = [120, 80, 45]",
+      "locked": true
+    },
+    {
+      "kind": "text",
+      "text": "Finish `total` so it returns the sum of a list of prices. Then press **Check my code**."
+    },
+    {
+      "kind": "code",
+      "code": "def total(values):\n    # your code here\n    pass"
+    }
+  ],
+  "tests": [
+    {
+      "name": "total adds up the prices",
+      "code": "assert total(prices) == 245, f\"total(prices) gave {total(prices)!r}, expected 245\""
+    },
+    {
+      "name": "total of an empty list is 0",
+      "code": "assert total([]) == 0, \"total([]) should give 0\""
+    }
+  ],
+  "points": 20,
+  "checks_before_skip": 3,
+  "solution": "def total(values):\n    return sum(values)"
+}

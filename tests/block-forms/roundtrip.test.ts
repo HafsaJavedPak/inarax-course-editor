@@ -10,6 +10,7 @@ import { validateLesson } from "@/lib/lesson-validate"
 import { safeParseLessonContent } from "@/vendor/inara-player/lib/lesson-content/schema"
 
 import defaults from "../fixtures/host-block-defaults.json"
+import exercise from "../fixtures/host-python-exercise.json"
 
 type Fixture = { id: string; type: string; personalized: boolean; data: unknown }
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
@@ -38,6 +39,16 @@ describe("lesson round trip", () => {
     // Parsing must not add or change anything the host stored.
     expect(first.sections[0].blocks[0].data).toEqual(block.data)
     expect(docToLesson(lessonToDoc(first)).lesson).toEqual(first)
+  })
+
+  it("keeps a Python exercise's checks, limits, solution and locked cells", () => {
+    const block = { id: uuid(1), type: "python_repl", personalized: false, data: exercise } as LessonBlock
+    const { lesson } = parseLesson(lessonOf([block])) as { lesson: Lesson }
+    expect(lesson.sections[0].blocks[0].data).toEqual(exercise)
+    expect(docToLesson(lessonToDoc(lesson)).lesson).toEqual(lesson)
+    // The preview renders what the host schema returns, so nothing may be stripped there either.
+    const host = safeParseLessonContent(lesson)
+    expect(host.success && host.data.sections[0].blocks[0].data).toEqual(exercise)
   })
 
   it("keeps the lesson intro", () => {
