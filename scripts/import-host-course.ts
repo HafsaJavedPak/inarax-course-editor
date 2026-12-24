@@ -2,17 +2,21 @@
 // the platform's ids, so publishing from the editor updates that course in place.
 //
 //   # in inara-next (read only):   npm run course-editor:export -- <course uuid> course.json
-//   npm run import:host-course -- course.json --owner <host users.uuid> [--out ./host-import]
+//   npm run import:host-course -- course.json --owner <host users.uuid> [--out ./host-import] [--copy-as "New title"]
 //   npm run db:import-files -- ./host-import        # loads it into the editor's database
 //
 // --owner is the person who will own the course in the editor: their users.uuid on
 // the platform (the `sub` of their launch token). Nothing here touches a database.
+//
+// --copy-as makes a separate course instead: a draft with its own id and that title. Its lessons keep the
+// platform's ids, which is how a translation finds its way back (scripts/arabic-sql.ts, docs/platform-courses.md).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 import { CourseSchema } from "../lib/course"
 import { ConvertError, convertHostCourse } from "../lib/host-import/convert"
+import { asSeparateCourse } from "../lib/host-import/copy"
 import { isUuid } from "../lib/lesson"
 
 const args = process.argv.slice(2)
@@ -22,15 +26,17 @@ const flag = (name: string) => {
 }
 const file = args.find((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")))
 const owner = flag("--owner")
+const copyAs = flag("--copy-as")
 const out = path.resolve(flag("--out") ?? "host-import")
 
 if (!file || !owner || !isUuid(owner)) {
-  console.error("Usage: npm run import:host-course -- <export.json> --owner <host users.uuid> [--out dir]")
+  console.error("Usage: npm run import:host-course -- <export.json> --owner <host users.uuid> [--out dir] [--copy-as <title>]")
   process.exit(2)
 }
 
 try {
-  const { course, lessons, notes } = convertHostCourse(JSON.parse(readFileSync(file, "utf8")), { ownerId: owner })
+  const converted = convertHostCourse(JSON.parse(readFileSync(file, "utf8")), { ownerId: owner })
+  const { course, lessons, notes } = copyAs === undefined ? converted : asSeparateCourse(converted, copyAs)
   const parsed = CourseSchema.safeParse(course)
   if (!parsed.success) {
     console.error("The converted course isn't valid for the editor:")

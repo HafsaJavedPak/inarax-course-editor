@@ -72,3 +72,33 @@ These never touch a shared database.
 
 The older route, for loading a whole export into a local editor database by hand: `npm run import:host-course` then
 `npm run db:import-files`, and `npm run verify:link` to compare what a publish would change.
+
+### Writing the Arabic of a platform course
+A temporary route, run by hand: the Arabic is written in the editor, then added beside the English in inara-next's
+database. Nothing in inara-next changes for it. Its own "Translate to Arabic" button does the same with AI, but that
+text can't be corrected by hand.
+
+1. **Export the English.** In inara-next: `npm run course-editor:export -- <course uuid> english.json` (read only).
+   Keep this file: step 5 needs it.
+2. **Make the copy.** Here:
+   `npm run import:host-course -- english.json --owner <author's users.uuid> --out ./arabic --copy-as "AI Essentials (Arabic)"`.
+   The copy is a draft with its own id. Its lessons, sections and blocks keep the platform's ids, because learners'
+   progress is stored against them.
+3. **Load it** into the editor the author uses: `EDITOR_DATABASE_URL=… npm run db:import-files -- ./arabic`. It appears in
+   the author's personal workspace.
+4. **The author replaces the English**, in lessons and lesson titles. They must not add, delete, move or duplicate
+   sections, blocks or answers. Changing the order of answers can't be detected afterwards and gives learners the wrong
+   answer key. The copy must not be published; the platform refuses it.
+5. **Download** the course from the editor, then `npm run arabic:sql -- english.json <download>.zip --out arabic.sql`. It lists
+   what to fix and text that is still English, and writes nothing while a lesson has a problem (`--only-ready` leaves
+   those out). Lessons with no Arabic yet are skipped, so this can be done module by module.
+6. **Run the SQL on a copy of the database first**, then on the real one: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f arabic.sql`.
+   It's one transaction, and stops without changing anything if the course isn't there, the English changed since step 1,
+   or a lesson already has Arabic (`--replace` when making the file overwrites it).
+7. **In inara-next's Translations tab**, translate the quizzes and the placement quiz, have someone check them, then offer
+   Arabic to learners. If the course already offers Arabic, step 6 is live at once.
+
+Afterwards, don't use "Sync" there on these lessons: it replaces the author's text with an AI translation. When the English
+changes, export it again, make the same change in the copy, and continue from step 5 with `--replace`. Course and module titles stay English for learners.
+
+The code: `lib/host-import/copy.ts`, `lib/host-translation/`, `scripts/arabic-sql.ts`.
