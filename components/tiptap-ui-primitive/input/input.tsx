@@ -7,6 +7,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       type={type}
+      dir="auto" // Arabic runs right to left
       data-slot="tiptap-input"
       className={cn("tiptap-input", className)}
       {...props}

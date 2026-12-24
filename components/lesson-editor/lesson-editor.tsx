@@ -605,6 +605,7 @@ export function LessonEditor({
                   <div className="le-section-header">
                     <input
                       className="le-section-title"
+                      dir="auto"
                       value={selected.title ?? ""}
                       placeholder="Section title (optional)"
                       aria-label="Section title"

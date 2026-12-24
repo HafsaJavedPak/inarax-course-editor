@@ -32,8 +32,9 @@
     padding: 0.1em 0.2em;
   }
 
-  // Code blocks
+  // Code blocks (left to right even in an Arabic lesson)
   pre {
+    direction: ltr;
     background-color: var(--tt-codeblock-bg);
     color: var(--tt-codeblock-text);
     border: 1px solid var(--tt-codeblock-border);

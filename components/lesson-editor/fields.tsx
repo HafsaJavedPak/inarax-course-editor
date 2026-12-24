@@ -197,6 +197,7 @@ export function AutoTextarea({
     <textarea
       ref={ref}
       rows={minRows}
+      dir="auto" // Arabic runs right to left; code fields pass "ltr"
       value={value}
       onSelect={(e) => remember(e.currentTarget)}
       onChange={(e) => {

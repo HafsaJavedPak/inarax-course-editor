@@ -42,6 +42,7 @@ import {
   MarkdownText,
 } from "@/components/tiptap-extension/markdown-extension"
 
+import { AutoDirection } from "@/components/tiptap-extension/auto-direction-extension"
 import { LessonHighlight, TextColor } from "@/components/tiptap-extension/text-style-extension"
 
 // --- Tiptap UI ---
@@ -87,6 +88,7 @@ export function createSimpleEditorExtensions({
   placeholder = "Start writing…",
 }: { placeholder?: string } = {}): Extensions {
   return [
+    AutoDirection,
     StarterKit.configure({
       document: false,
       horizontalRule: false,

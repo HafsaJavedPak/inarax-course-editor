@@ -239,7 +239,7 @@ function BriefSuggestionsEditor({ value, onChange, root }: CustomProps) {
 // --- Python: starter code, and a notebook's cells ------------------------------------
 
 function CodeEditor({ value, onChange }: CustomProps) {
-  return <AutoTextarea value={typeof value === "string" ? value : ""} minRows={4} className="le-mono" spellCheck={false} aria-label="Code" onChange={onChange} />
+  return <AutoTextarea value={typeof value === "string" ? value : ""} minRows={4} className="le-mono" dir="ltr" spellCheck={false} aria-label="Code" onChange={onChange} />
 }
 
 const MAX_PYTHON_CELLS = 30
@@ -266,6 +266,7 @@ function PythonCellsEditor({ value, onChange }: CustomProps) {
                 value={String((isCode ? cell.code : cell.text) ?? "")}
                 minRows={isCode ? 3 : 2}
                 className={isCode ? "le-mono" : undefined}
+                dir={isCode ? "ltr" : "auto"}
                 spellCheck={isCode ? false : undefined}
                 aria-label={`${isCode ? "Code" : "Text"} cell ${i + 1}`}
                 onChange={(text) => setText(i, text)}

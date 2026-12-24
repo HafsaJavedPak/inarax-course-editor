@@ -550,6 +550,7 @@ function ModuleCard({
         <span className="course-module-index">{index + 1}</span>
         <input
           className="course-module-title"
+          dir="auto"
           value={mod.title}
           placeholder="Module title"
           aria-label="Module title"

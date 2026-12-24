@@ -102,6 +102,7 @@ export function JsonPanel({
       )}
       <AutoTextarea
         className="le-markdown-source"
+        dir="ltr"
         value={text}
         onChange={(value) => {
           setText(value)
